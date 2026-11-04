@@ -685,19 +685,12 @@ class EditorWaveformView: NSView {
     }
 
     private func drawSelectionOverlay(in rect: NSRect) {
-        // UI-029: clip 选中亮框改为「选中才显示」——默认（打开编辑器）无边框（老板 10-27：
-        // 「默认没有这个选中的边框」；拍板 a=选中保留细描边，剪映同款）。
-        // 单 clip 检视器无「点空白取消」语义：用户首次点击/拖拽波形即视为选中（isClipInteracted）；
-        // 每次进编辑器都是新视图实例，交互标记天然重置
-        if !allSamples.isEmpty && isClipInteracted {
-            let borderRect = waveformRect.insetBy(dx: 1, dy: 8)
-            let borderPath = NSBezierPath(roundedRect: borderRect, xRadius: IndustrialSpacing.editorClipSelectionRadius, yRadius: IndustrialSpacing.editorClipSelectionRadius)
-            IndustrialColors.editorClipSelectionFill.setFill()
-            borderPath.fill()
-            IndustrialColors.editorClipSelectionStroke.setStroke()
-            borderPath.lineWidth = 1.5
-            borderPath.stroke()
-        }
+        // FIX-019: clip 选中态青绿描边整体退役（老板 2026-11-05「点击之后还有个多余的边框，
+        // 这个边框就不要了」；演进链：UI-029 拍板 a 选中保留细描边 → UI-036 细项 6 保持 →
+        // 本单单轨场景选中态无信息量，描边整体退役，多轨场景未来若引入再议）。
+        // isClipInteracted 状态保留（mouseDown 等交互逻辑引用不动，只删此视觉层）；
+        // 时间选区遮罩（下方）是选区不是 clip 选中态，保持不动。
+        // 历史演进：UI-029 之前默认有框 → UI-029 改「选中才显示」→ FIX-019 全删。
 
         guard let sel = selection else { return }
         let leftX = timeToPixel(sel.lowerBound)
