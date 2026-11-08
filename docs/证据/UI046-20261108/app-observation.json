@@ -1,0 +1,22 @@
+{
+  "observed_at_shanghai": "2026-11-08T17:27:04.831887",
+  "pid": 68979,
+  "executable": "/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/build/Loocap.app/Contents/MacOS/Loocap",
+  "identity": {
+    "CFBundleIdentifier": "com.microlab.loocap",
+    "CFBundleShortVersionString": "1.1.15",
+    "CFBundleVersion": "15",
+    "LoocapBuildCommit": "01145e7"
+  },
+  "log_path": "/Users/voidzhang/Library/Containers/com.microlab.loocap/Data/Documents/AudioRecordings/Logs/audiorecord_2026-11-08.log",
+  "first_snapshot": {
+    "mtime_shanghai": "2026-11-08T17:26:53.425247",
+    "bytes": 24602998
+  },
+  "second_snapshot": {
+    "mtime_shanghai": "2026-11-08T17:27:03.466990",
+    "bytes": 24671948
+  },
+  "recording_state": "unknown",
+  "actions": "read-only; no private audio or project content read"
+}

@@ -1,0 +1,29 @@
+{
+  "commit": "5e4570ed77bd7c6bb261cdfb66c7e8de9e465837",
+  "time_zone": "Asia/Shanghai",
+  "build": {
+    "command": "bash build-app.sh",
+    "exit": 0,
+    "warnings": 7,
+    "compiler_errors": 0
+  },
+  "sdk": {
+    "command": "cd AudioRecordKit && swift test --disable-sandbox",
+    "exit": 0,
+    "executed": 148,
+    "failures": 0,
+    "note": "XCTest 148; separate Swift Testing runner reports 0 tests, not total 0."
+  },
+  "uncovered": [
+    "lite",
+    "UI046 live playback L/R and level logs",
+    "pause stop natural-end no-audio mono R=L",
+    "visual comparison",
+    "main meter regression",
+    "transcript drag and track layout regression"
+  ],
+  "logs_sha256": {
+    "build.log": "656b4a9e23d084dd7164d0938499c72ecdb72adab674fe137ebb1b535140254d",
+    "sdk.log": "e9028acdc550c250603db533c4264d0e64d6a0c953d570798a1c444178bdd8f3"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "synthetic-stereo.wav": {
+    "channels": 2,
+    "sample_rate": 44100,
+    "frames": 882000,
+    "duration_sec": 20.0,
+    "peak_per_channel": [
+      0.152557373046875,
+      0.076263427734375
+    ]
+  },
+  "synthetic-mono.wav": {
+    "channels": 1,
+    "sample_rate": 44100,
+    "frames": 882000,
+    "duration_sec": 20.0,
+    "peak_per_channel": [
+      0.152557373046875
+    ]
+  }
+}

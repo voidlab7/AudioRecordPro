@@ -1,0 +1,21 @@
+APP 50066 /Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/build/Loocap.app/Contents/MacOS/Loocap
+[
+  {
+    "kCGWindowAlpha" : 1,
+    "kCGWindowBounds" : {
+      "Height" : 750,
+      "Width" : 1200,
+      "X" : 264,
+      "Y" : 102
+    },
+    "kCGWindowIsOnscreen" : true,
+    "kCGWindowLayer" : 0,
+    "kCGWindowMemoryUsage" : 2368,
+    "kCGWindowName" : "Audio Recording Tool",
+    "kCGWindowNumber" : 1649,
+    "kCGWindowOwnerName" : "Loocap",
+    "kCGWindowOwnerPID" : 50066,
+    "kCGWindowSharingState" : 1,
+    "kCGWindowStoreType" : 1
+  }
+]

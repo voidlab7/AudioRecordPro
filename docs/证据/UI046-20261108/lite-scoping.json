@@ -1,0 +1,11 @@
+{
+  "source": "scripts/test-ui-lite.sh",
+  "source_sha256": "45c73de2e4e212669f1ce265a918bdebc6f8ed6a9a58cfdd3951cb026f2590d8",
+  "changes": [
+    "anchor REPO to UI046 worktree",
+    "remove both global Loocap and afplay kills at start/end",
+    "capture own afplay PID; EXIT cleanup only that PID",
+    "leave test App running for observation"
+  ],
+  "audio": "generated synthetic-stereo.wav; no private files"
+}
