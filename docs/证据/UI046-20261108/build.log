@@ -1,0 +1,72 @@
+🔨 [1/5] 清理旧构建...
+📦 [2/5] 收集源文件...
+🔧 [3/5] 编译 Swift 源码...
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordKit/Sources/Core/Utils/MicCaptureUnit.swift:95:13: warning: variable 'size' was never mutated; consider changing to 'let' constant
+ 93 |         var enable: UInt32 = 1
+ 94 |         var disable: UInt32 = 0
+ 95 |         var size = UInt32(MemoryLayout<UInt32>.size)
+    |             `- warning: variable 'size' was never mutated; consider changing to 'let' constant
+ 96 |         AudioUnitSetProperty(au, kAudioOutputUnitProperty_EnableIO,
+ 97 |                              kAudioUnitScope_Input, 1, &enable, size)
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordKit/Sources/Core/Utils/MicDeviceManager.swift:169:127: warning: forming 'UnsafeRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+167 |             mScope: kAudioObjectPropertyScopeGlobal,
+168 |             mElement: kAudioObjectPropertyElementMain)
+169 |         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, UInt32(MemoryLayout<CFString>.size), &uidRef, &size, &devID) == noErr,
+    |                                                                                                                               `- warning: forming 'UnsafeRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+170 |               devID != kAudioObjectUnknown else { return nil }
+171 |         return deviceName(devID)
+
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordKit/Sources/Core/Utils/MicDeviceManager.swift:288:65: warning: forming 'UnsafeMutableRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+286 |             mScope: kAudioObjectPropertyScopeGlobal,
+287 |             mElement: kAudioObjectPropertyElementMain)
+288 |         if AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &name) == noErr {
+    |                                                                 `- warning: forming 'UnsafeMutableRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+289 |             return name as String
+290 |         }
+
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordKit/Sources/Core/Utils/MicDeviceManager.swift:301:65: warning: forming 'UnsafeMutableRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+299 |             mScope: kAudioObjectPropertyScopeGlobal,
+300 |             mElement: kAudioObjectPropertyElementMain)
+301 |         if AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &uid) == noErr {
+    |                                                                 `- warning: forming 'UnsafeMutableRawPointer' to a variable of type 'CFString'; this is likely incorrect because 'CFString' may contain an object reference.
+302 |             return uid as String
+303 |         }
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordKit/Sources/Transcription/AppleSpeechEngine.swift:19:12: warning: unnecessary check for 'macOS'; enclosing scope ensures guard will always be true
+ 12 | 
+ 13 | @available(macOS 26.0, *)
+ 14 | public final class AppleSpeechEngine: TranscriptionEngine {
+    |                    `- note: enclosing scope here
+ 15 | 
+ 16 |     public let engineName = "AppleSpeechTranscriber"
+ 17 | 
+ 18 |     public static func isSupported() -> Bool {
+ 19 |         if #available(macOS 26.0, *) {
+    |            `- warning: unnecessary check for 'macOS'; enclosing scope ensures guard will always be true
+ 20 |             return SpeechTranscriber.isAvailable
+ 21 |         }
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordApp/Sources/Views/ControlPanelView.swift:365:13: warning: initialization of immutable value 'isRecording' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+363 |         
+364 |         // 根据设计文档 REQ-2.0-02：准备就绪时只显示 REC 按钮
+365 |         let isRecording = (state == .recording || state == .preparing || state == .stopping)
+    |             `- warning: initialization of immutable value 'isRecording' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+366 |         let isPlaying = (state == .playing)
+367 |         timerLabel.textColor = state == .recording ? NSColor(hex: "#E5E5E5") : IndustrialColors.onSurfaceVariant
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/AudioRecordApp/Sources/Views/Editor/EditorWaveformView.swift:738:13: warning: initialization of immutable value 'samplesPerColumn' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 736 |         let endSampleIndex = min(allSamples.count, Int(Double(allSamples.count) * (visibleStartTime + visibleDuration) / totalDuration))
+ 737 |         let sampleRange = max(1, endSampleIndex - startSampleIndex)
+ 738 |         let samplesPerColumn = max(1, sampleRange / pixelCount)
+     |             `- warning: initialization of immutable value 'samplesPerColumn' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 739 | 
+ 740 |         var points: [(x: CGFloat, amp: CGFloat)] = []
+📋 [4/5] 复制资源...
+   ✅ 本地化资源 (lproj) → App Resources
+🏷️  注入版本号...
+   版本 1.1.0（build 0 @ 5e4570e）
+🔐 [5/5] 代码签名...
+   使用稳定签名身份: LoocapDev
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/build/Loocap.app/Contents/MacOS/Loocap: replacing existing signature
+/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/build/Loocap.app: replacing existing signature
+   ✅ 已签名（含 entitlements）
+✅ 构建完成！
+📂 应用位置: /Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/build/Loocap.app
+🚀 运行: open "/Users/voidzhang/Documents/workspace/AIAgent/projects/audio_record_mac/.worktrees/UI-046/build/Loocap.app"
