@@ -57,6 +57,10 @@ class EditorViewController {
     /// P0-B: 多轨道容器（替代原来的单个 waveformView）
     private let trackContainerView = TrackContainerView()
 
+    /// UI-046: 编辑页 DB METER（ardot 节点 43:37 规格，复用 LevelMeterCardView 共享绘制件；
+    /// 数据源=播放链 tap，禁走录音回调；暂停/停止/播完/无音频一律 reset 回槽底）
+    private let dbMeterView = LevelMeterCardView(style: .editorDBMeter)
+
     /// UI-020: Clip 上下文工具条（选中 Clip 后上方浮出，浮在轨道区之上）
     // UI-028: ClipContextToolbarView 已移除——六命令统一从顶部导航栏（EditorNavigationBar）入口
     
@@ -204,6 +208,9 @@ class EditorViewController {
         editorView.addSubview(toolbar)
         editorView.addSubview(transcriptPanel)
         editorView.addSubview(statusBar)
+        // UI-046: 电平条最后加入 = z 序最上，贴右缘
+        dbMeterView.translatesAutoresizingMaskIntoConstraints = false
+        editorView.addSubview(dbMeterView)
 
         // UI-028: 浮动上下文工具条已移除——切分/删除并入导航栏工具组（EditorToolType）
         navigationBar.setToolEnabled(.delete, enabled: false)
@@ -244,7 +251,8 @@ class EditorViewController {
             trackArea.topAnchor.constraint(equalTo: navigationBar.bottomAnchor),
             trackArea.bottomAnchor.constraint(equalTo: transcriptPanel.topAnchor),
             trackArea.leadingAnchor.constraint(equalTo: editorView.leadingAnchor),
-            trackArea.trailingAnchor.constraint(equalTo: editorView.trailingAnchor),
+            // UI-046: 轨道区右缘让位给 DB METER（时间-像素映射随宽度自适应，UI-042 resize 链路既有能力）
+            trackArea.trailingAnchor.constraint(equalTo: dbMeterView.leadingAnchor),
 
             // UI-037: 容器钉满轨道区（原 UI-032 的整体 centerY 居中上移到容器内部
             // 的轨道行 stack 层——标尺不再随轨道带漂移）
@@ -259,7 +267,8 @@ class EditorViewController {
             // 与轨道内容区（波形/标尺刻度区）左缘对齐——滚动条只代表内容区的横向滚动
             scrollBarView.leadingAnchor.constraint(equalTo: editorView.leadingAnchor,
                                                    constant: EditorTrackRowView.headerWidth + IndustrialSpacing.md),
-            scrollBarView.trailingAnchor.constraint(equalTo: editorView.trailingAnchor, constant: -IndustrialSpacing.md),
+            // UI-046: 滚动条右缘同样让位给 DB METER（只代表内容区横向滚动，与内容区右缘对齐）
+            scrollBarView.trailingAnchor.constraint(equalTo: dbMeterView.leadingAnchor, constant: -IndustrialSpacing.md),
             scrollBarView.bottomAnchor.constraint(equalTo: transcriptPanel.topAnchor, constant: -IndustrialSpacing.xs),
             scrollBarHeightConstraint,
 
@@ -279,6 +288,15 @@ class EditorViewController {
             statusBar.trailingAnchor.constraint(equalTo: editorView.trailingAnchor),
             statusBar.bottomAnchor.constraint(equalTo: editorView.bottomAnchor),
             statusBarHeightConstraint!
+        ])
+
+        // UI-046: DB METER 贴编辑区右缘、编辑区全高（navigationBar ↓ transcriptPanel），
+        // 宽 80 跟随主界面 levelMeterWidth 取齐；转写分栏/工具栏/状态栏保持满宽（不抢宽度）
+        NSLayoutConstraint.activate([
+            dbMeterView.topAnchor.constraint(equalTo: navigationBar.bottomAnchor),
+            dbMeterView.bottomAnchor.constraint(equalTo: transcriptPanel.topAnchor),
+            dbMeterView.trailingAnchor.constraint(equalTo: editorView.trailingAnchor),
+            dbMeterView.widthAnchor.constraint(equalToConstant: 80)
         ])
 
         navigationBar.setFileName(file.name)
@@ -1586,6 +1604,42 @@ extension EditorViewController {
             isPreviewPlaying = true
             toolbar.updatePreviewState(isPlaying: true)
 
+            // UI-046: 播放链电平 tap——挂在增益节点输出（反映实际收听电平），
+            // 每声道 max|sample| → dB 归一（minDB=-48 与刻度底对齐）→ 主线程驱动 DB METER。
+            // 禁止复用录音回调链路（编辑态 isCaptureRunning=false，主界面 updateLevel 天然不通）。
+            let meterMinDB: Float = -48
+            gainNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] tapBuffer, _ in
+                guard let self, let chData = tapBuffer.floatChannelData else { return }
+                let frameCount = Int(tapBuffer.frameLength)
+                guard frameCount > 0 else { return }
+                var peakL: Float = 0
+                var peakR: Float = 0
+                let srcL = chData[0]
+                for i in 0..<frameCount {
+                    let v = abs(srcL[i])
+                    if v > peakL { peakL = v }
+                }
+                if Int(tapBuffer.format.channelCount) > 1 {
+                    let srcR = chData[1]
+                    for i in 0..<frameCount {
+                        let v = abs(srcR[i])
+                        if v > peakR { peakR = v }
+                    }
+                } else {
+                    peakR = peakL  // 单声道：R 条跟随 L（同值）
+                }
+                func norm(_ p: Float) -> Float {
+                    let db = 20 * log10(max(p, 1e-6))
+                    return min(1, max(0, (db - meterMinDB) / -meterMinDB))
+                }
+                let l = norm(peakL), r = norm(peakR)
+                DispatchQueue.main.async {
+                    // 代际守卫：stop 后挂起的 tap 回调不得再点亮电平条（reset 已归槽底）
+                    guard self.isPreviewPlaying else { return }
+                    self.dbMeterView.updateLevels(left: l, right: r)
+                }
+            }
+
             // BUG-005 fix: 启动游标跟踪 timer（从起始 offset 累计）
             previewStartHostTime = mach_absolute_time()
             previewTimer = Timer.scheduledTimer(withTimeInterval: 0.033, repeats: true) { [weak self] _ in
@@ -1612,6 +1666,9 @@ extension EditorViewController {
         previewGeneration += 1  // 使挂起的 buffer completion 全部失效
         previewTimer?.invalidate()
         previewTimer = nil
+        // UI-046: 摘除电平 tap 并回落槽底——暂停/停止/自然播完统一走本函数，一处收口
+        previewGainNode?.removeTap(onBus: 0)
+        dbMeterView.reset()
         previewPlayerNode?.stop()
         previewEngine?.stop()
         previewPlayerNode = nil
