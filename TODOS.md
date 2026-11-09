@@ -18,7 +18,7 @@
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | UI-047     | 编辑工具栏形态对齐 ardot 设计（Play/Undo/Redo/Split/Trim/SilenceTrim/Normalize/Delete 图标全换）+ 淡入淡出入口与功能先移除 + 播放头手柄盾牌化（现椭圆） | P2 | 待需求审核 | 来源老板 2026-11-09 截图（工具栏绿框）+口述；ardot 已核对：图标帧 9 枚 24×24（3:312~3:337，节点名即语义）+参考图 27:1；手柄现状=圆角矩形 9×14 r3（PlayheadOverlayView.swift:87-128，UI-045 引入冲掉 UI-033 盾牌）；详情见活跃单 |
-| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | ready-for-review | 2026-11-09 老板「执行」口令=需求审核通过；定谳：「行累积」证伪（磁盘实有 210 个 .arlock，207 行=210−3 解密跳过，列表 1:1 忠实）、点击链路两实机会话 100% 触发、实锤缺陷=FILE 按钮上缘 6pt 死区；交付=死区路由+切换全路径留痕+列表磁盘口径埋点（loop/FIX-023 `1032035`，build exit 0 / SDK 148/148）；lite 与实机复验因老板 Loocap 在跑让路待补；详情见活跃单 |
+| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | ready-for-review | R1 定谳+死区路由交付后，老板 2026-11-10 验收拍板口径：**切到 FILE 立马选中首个/上次选中录音并开轨道编辑器**（原疑点3 定案）；R2 已交付（`24da5ac`，FILE Tab=编辑区语义）；worktree 构建已重启待老板复验；详情见活跃单 |
 | REL-001    | 分发收款链路启动：Apple Dev 个人账号 + Paddle Individual + Payoneer | P0 | 待需求审核 | 老板拍板 2026-10-19：直售+Paddle+免费Pro买断；**护照是 Paddle 验证硬前置**；⚠️ 老板定：REL 系列先调研证实，功能完善优先 |
 | INFRA-005  | 自进化循环机制 LoopBuddy MVP：观察→提案→分诊→执行→自测→交付→反哺的调度无关循环体；夜跑/手动/定时均只是触发方式 | P0 | done ✅ | 老板 2026-10-19 审核通过；R3 轮（10-25）七步真实跑通，观察 6/6 源 → 2 提案全 A 类零扩权 → FIX-013 + build TCC 修复双交付；**2026-10-25 21:46 老板会话内「验收」闭环**；战报 docs/LoopBuddy/R3-2026-10-25-战报.md |
 | INFRA-006  | UI 自验 lite 通道：触发器 uitest 位 + App 内脚本化命令序列 + 外部 UXEvents 断言脚本 | P1 | done ✅ | 10-24 老板交付验收（merge 980cacf）；验收现场复跑 6/6 PASS，AX 18 按钮可达；即 INFRA-005 自测步正式入口 |
@@ -166,9 +166,16 @@
 - SDK 回归 `swift test --disable-sandbox`：**148 tests / 0 failures**（基线自 89 增至 148，全绿）
 - ⚠️ **lite 通道与实机复验待补**：老板 Loocap 实例正在运行（23:42 会话后未退出），lite 需 `pkill -x Loocap` 拉起，按独占资源约定让路未跑。老板关闭 App 后跑 `bash scripts/test-ui-lite.sh`（worktree 构建）或下次发版复验即可
 
-**待老板（验收时拍板）**：
-- [ ] 预期行为口径（原疑点3）：点录音行进编辑器（现状设计，日志证实工作正常）是否即你预期？FILE 按钮本身是否也要承担「进入编辑」语义（点 FILE 直接打开选中文件编辑器）？
-- [ ] Tab 死区路由手感复验：FILE/RECORD 按钮上/下边缘 6pt 内点击应可命中
+**R2（2026-11-10 验收反馈驱动，`24da5ac`）**：老板看 R1 构建后拍板口径——「我点 file 的时候，编辑区域没有选中第一个音频，右边不是轨道；核心修复：从录音切到 file，立马选中第一个，或者选中之前选中的那个录音」= 原疑点3 定案，**FILE Tab 承担进编辑语义**。已实现：
+- `RecordedFilesView`：暴露 `selectedFileInfo`/`firstFileInfo` + `setSelectedFile`（高亮不触发 delegate 回环）
+- `SidebarView`：协议新增 `sidebarViewDidEnterFilesTab(preferredFile:)`；切 recordedFiles Tab 时解析 preferred（上次选中 ?? 首个）、列表行同步高亮、交外层开编辑器
+- `MainWindowView`/`MainViewController`：转发 + `enterEditor(preferred)`（空列表维持 Ready to Record；录制中被既有守卫拦下留痕）
+- 新构建已重启（会话 9D561945），待老板复验
+
+**待老板（复验清单）**：
+- [ ] RECORD→FILE 切换：立马选中首个（或上次选中的）录音并显示轨道编辑器
+- [ ] 点列表其他行：编辑器切换到该行文件（原行为，回归确认）
+- [ ] FILE/RECORD 按钮上/下边缘 6pt 内点击可命中（R1 死区路由）
 - [ ] lite 补跑 PASS
 
 **不做什么**：不改编辑器本体；不改录音链路；不动 UI-046 电平条
