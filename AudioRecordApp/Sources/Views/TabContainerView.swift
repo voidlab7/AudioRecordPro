@@ -21,12 +21,35 @@ protocol TabContainerViewDelegate: AnyObject {
     func tabContainerViewDidSelectTab(_ view: TabContainerView, tabId: String)
 }
 
+// MARK: - TabBarHitRouteView (FIX-023)
+/// Tab 栏命中路由：按钮在 44pt 栏内上下各留 6pt 布局边距，点进边距（死区）原先
+/// 落在 tabBarView 上无人响应（UXEvents 实录：2026-11-09 23:02 连续 2 次点 FILE
+/// 按钮上缘 miss）。本视图把死区点击路由到「水平范围覆盖该点」的 Tab 按钮——
+/// 整个栏高都算按钮热区，视觉零变化。
+final class TabBarHitRouteView: NSView {
+    /// 由 TabContainerView 注入当前全部 Tab 按钮
+    var tabButtons: () -> [NSView] = { [] }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        // 正常命中小视图（按钮本体/内部 label 等）原样返回
+        if let hit = super.hitTest(point), hit !== self { return hit }
+        // 死区（点在 tabBarView 自身）：按水平范围路由到所属按钮
+        for button in tabButtons() {
+            let frame = convert(button.frame, from: button.superview)
+            if point.x >= frame.minX, point.x <= frame.maxX {
+                return button
+            }
+        }
+        return self
+    }
+}
+
 // MARK: - TabContainerView
 /// Tab容器视图 - 管理多个Tab的切换
 class TabContainerView: NSView {
-    
+
     // MARK: - UI Components
-    private let tabBarView = NSView()
+    private let tabBarView = TabBarHitRouteView()
     private let contentView = NSView()
     private var tabButtons: [String: IndustrialTabButtonView] = [:]
     private var selectedTabId: String?
@@ -62,6 +85,11 @@ class TabContainerView: NSView {
         // Industrial Design: 深灰背景
         tabBarView.layer?.backgroundColor = IndustrialColors.surfaceContainerHigh.cgColor
         tabBarView.translatesAutoresizingMaskIntoConstraints = false
+        // FIX-023: 死区点击路由到水平范围所属的 Tab 按钮
+        tabBarView.tabButtons = { [weak self] in
+            guard let self else { return [] }
+            return self.tabs.compactMap { self.tabButtons[$0.id] }
+        }
         addSubview(tabBarView)
     }
     

@@ -1101,6 +1101,7 @@ class MainViewController: NSViewController {
             guard let self = self else { return }
             let arlockFiles = self.fileManager.getRecordingFiles()
             var files: [RecordedFileInfo] = []
+            var skippedCount = 0
 
             for url in arlockFiles {
                 if let metadata = try? AudioFileEncryptor.shared.decryptMetadataOnly(from: url),
@@ -1115,6 +1116,7 @@ class MainViewController: NSViewController {
                     let info = RecordedFileInfo(url: url, name: displayName, date: date, duration: metadata.durationSec, size: size)
                     files.append(info)
                 } else {
+                    skippedCount += 1
                     self.logger.warning("跳过无法读取的 .arlock: \(url.lastPathComponent)")
                 }
             }
@@ -1123,7 +1125,11 @@ class MainViewController: NSViewController {
 
             DispatchQueue.main.async {
                 self.logger.info("已加载 \(files.count) 个录音文件")
-                UXEventLog.shared.module("FileList", "load", ok: true, detail: ["count": files.count])
+                // FIX-023: 打全磁盘口径（disk/skipped）——列表行数与磁盘 1:1 的证据链，
+                // 根治「列表行数 vs 实际文件数」类误判（2026-11-09 曾误判 207 行为视图累积，实为 210 盘上文件−3 跳过）
+                UXEventLog.shared.module("FileList", "load", ok: true, detail: [
+                    "count": files.count, "disk": arlockFiles.count, "skipped": skippedCount,
+                ])
                 self.mainWindowView.loadRecordedFiles(files)
             }
         }
@@ -1570,8 +1576,17 @@ extension MainViewController {
     private var sessionManager: EditorSessionManager { EditorSessionManager.shared }
     
     func enterEditor(file: RecordedFileInfo) {
-        guard !isRecording else { mainWindowView.updateStatus("录制中不能进入编辑器".localized); return }
-        if let current = currentEditor, current.file.url == file.url { return }
+        guard !isRecording else {
+            mainWindowView.updateStatus("录制中不能进入编辑器".localized)
+            // FIX-023: 静默拒绝也要留痕——「点击没切换」类反馈必须可归因
+            UXEventLog.shared.action("enter_editor_denied", detail: ["reason": "recording", "file": file.name])
+            return
+        }
+        if let current = currentEditor, current.file.url == file.url {
+            // FIX-023: 同文件已在编辑器，点击无效属预期，但同样留痕可查
+            UXEventLog.shared.action("enter_editor_noop", detail: ["reason": "already_open", "file": file.name])
+            return
+        }
         UXEventLog.shared.action("enter_editor", detail: ["file": file.name, "duration_sec": file.duration])
         if playbackPlayer != nil { stopPlayback() }
         saveCurrentEditorState()

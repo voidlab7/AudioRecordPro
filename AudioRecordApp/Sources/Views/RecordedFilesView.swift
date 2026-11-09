@@ -170,9 +170,10 @@ class RecordedFilesView: NSView {
     
     private func loadRecordedFiles() {
         let arlockFiles = FileManagerUtils.shared.getRecordingFiles()
-        
+
         var files: [RecordedFileInfo] = []
-        
+        var skippedCount = 0
+
         for url in arlockFiles {
             // 尝试读取 .arlock 元数据
             if let metadata = try? AudioFileEncryptor.shared.decryptMetadataOnly(from: url),
@@ -188,13 +189,18 @@ class RecordedFilesView: NSView {
                 files.append(fileInfo)
             } else {
                 // 解密失败（文件损坏/非本设备/旧格式），跳过并记录
+                skippedCount += 1
                 logger.warning("跳过无法读取的 .arlock: \(url.lastPathComponent)")
             }
         }
-        
+
         // 按日期降序
         files.sort { $0.date > $1.date }
         recordedFiles = files
+        // FIX-023: refresh 路径同样打全磁盘口径（与启动路径 FileList.load 对齐）
+        UXEventLog.shared.module("FileList", "scan", ok: true, detail: [
+            "count": files.count, "disk": arlockFiles.count, "skipped": skippedCount,
+        ])
     }
 
     @objc private func handleRenameFile(_ sender: NSMenuItem) {
