@@ -1254,6 +1254,13 @@ extension MainViewController: MainWindowViewDelegate {
     func mainWindowViewDidSelectRecordedFile(_ view: MainWindowView, file: RecordedFileInfo) {
         enterEditor(file: file)
     }
+
+    /// FIX-023 R2: 切到 FILE Tab = 进编辑区——立马选中第一个（或上次选中）的录音并开编辑器。
+    /// 老板 2026-11-10 验收拍板口径。空列表维持 Ready to Record；录制中被 enterEditor 守卫拦下并留痕。
+    func mainWindowViewDidEnterFilesTab(_ view: MainWindowView, preferredFile: RecordedFileInfo?) {
+        guard let file = preferredFile else { return }
+        enterEditor(file: file)
+    }
     
     func mainWindowViewDidSelectProcesses(_ view: MainWindowView, pids: [pid_t]) {
         UXEventLog.shared.action("select_record_target", detail: ["pids": pids.map { Int($0) }])

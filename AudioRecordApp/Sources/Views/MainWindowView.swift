@@ -718,6 +718,10 @@ extension MainWindowView: SidebarViewDelegate {
     func sidebarViewDidRequestEditFile(_ view: SidebarView, file: RecordedFileInfo) {
         delegate?.mainWindowViewDidRequestEditFile(self, file: file)
     }
+
+    func sidebarViewDidEnterFilesTab(_ view: SidebarView, preferredFile: RecordedFileInfo?) {
+        delegate?.mainWindowViewDidEnterFilesTab(self, preferredFile: preferredFile)
+    }
 }
 
 // MARK: - TracksViewDelegate
@@ -930,6 +934,7 @@ protocol MainWindowViewDelegate: AnyObject {
     func mainWindowViewDidRequestExportAudio(_ view: MainWindowView, file: RecordedFileInfo)
     func mainWindowViewDidRenameFile(_ view: MainWindowView, file: RecordedFileInfo, newName: String)
     func mainWindowViewDidChangeMixAudio(_ view: MainWindowView, enabled: Bool)
+    func mainWindowViewDidEnterFilesTab(_ view: MainWindowView, preferredFile: RecordedFileInfo?)
     func mainWindowViewDidSeekToProgress(_ view: MainWindowView, progress: Double)
     func mainWindowViewDidBeginScrubbing(_ view: MainWindowView)
     func mainWindowViewDidEndScrubbing(_ view: MainWindowView)

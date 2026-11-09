@@ -17,6 +17,8 @@ protocol SidebarViewDelegate: AnyObject {
     func sidebarViewDidRenameFile(_ view: SidebarView, file: RecordedFileInfo, newName: String)
     func sidebarViewDidChangeMixAudio(_ view: SidebarView, enabled: Bool)
     func sidebarViewDidRequestEditFile(_ view: SidebarView, file: RecordedFileInfo)
+    /// FIX-023 R2: 切到 FILE Tab——语义=进编辑区。preferredFile = 上次选中 ?? 列表首个（nil=空列表）
+    func sidebarViewDidEnterFilesTab(_ view: SidebarView, preferredFile: RecordedFileInfo?)
 }
 
 /// 选择超限回调闭包类型
@@ -399,6 +401,15 @@ class SidebarView: NSView, TabContainerViewDelegate, RecordedFilesViewDelegate {
         if tabId == "audioRecorder" {
             // 切到录制 Tab → 通知 delegate 回到录制态
             delegate?.sidebarViewDidChangeSourceSelection(self)
+        }
+        // FIX-023 R2: 切到 FILE Tab = 进编辑区——选中（上次选中 ?? 首个）并交外层开编辑器。
+        // 老板 2026-11-10 验收拍板：「从录音切到 file，立马选中第一个，或者选中之前选中的那个录音」
+        if tabId == "recordedFiles" {
+            let preferred = recordedFilesView.selectedFileInfo ?? recordedFilesView.firstFileInfo
+            if let preferred {
+                recordedFilesView.setSelectedFile(preferred)  // 列表行同步高亮
+            }
+            delegate?.sidebarViewDidEnterFilesTab(self, preferredFile: preferred)
         }
     }
     

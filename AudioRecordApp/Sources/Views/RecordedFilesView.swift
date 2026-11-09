@@ -116,6 +116,20 @@ class RecordedFilesView: NSView {
         rebuildFileRows()
     }
 
+    // MARK: - FIX-023 R2: FILE Tab 进编辑语义的状态暴露
+
+    /// 当前选中文件（行点击/新录音完成时维护）
+    var selectedFileInfo: RecordedFileInfo? { selectedFile }
+
+    /// 列表首个文件（按日期降序 = 最新一条）
+    var firstFileInfo: RecordedFileInfo? { recordedFiles.first }
+
+    /// 外部设置选中行（高亮，不触发 delegate 回调，避免回环）
+    func setSelectedFile(_ file: RecordedFileInfo) {
+        selectedFile = file
+        rebuildFileRows()
+    }
+
     // MARK: - Private Methods
 
     private func rebuildFileRows() {
