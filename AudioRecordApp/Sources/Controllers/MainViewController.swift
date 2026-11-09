@@ -1255,11 +1255,18 @@ extension MainViewController: MainWindowViewDelegate {
         enterEditor(file: file)
     }
 
-    /// FIX-023 R2: 切到 FILE Tab = 进编辑区——立马选中第一个（或上次选中）的录音并开编辑器。
+    /// FIX-023 R3: 切到 FILE Tab = 进编辑区——立马选中第一个（或上次选中）的录音并开编辑器。
     /// 老板 2026-11-10 验收拍板口径。空列表维持 Ready to Record；录制中被 enterEditor 守卫拦下并留痕。
     func mainWindowViewDidEnterFilesTab(_ view: MainWindowView, preferredFile: RecordedFileInfo?) {
         guard let file = preferredFile else { return }
         enterEditor(file: file)
+    }
+
+    /// FIX-023 R3: 侧栏回录音语境（切 Tab/换音源）时关闭编辑器——走 exitEditor 正规退出，
+    /// 保证 currentEditor 与视图可见性同步（裸 hideEditor 的状态脱节是 FILE 重进 noop 的根因）
+    func mainWindowViewDidRequestCloseEditor(_ view: MainWindowView) {
+        guard currentEditor != nil else { return }
+        exitEditor()
     }
     
     func mainWindowViewDidSelectProcesses(_ view: MainWindowView, pids: [pid_t]) {
@@ -1589,8 +1596,9 @@ extension MainViewController {
             UXEventLog.shared.action("enter_editor_denied", detail: ["reason": "recording", "file": file.name])
             return
         }
-        if let current = currentEditor, current.file.url == file.url {
-            // FIX-023: 同文件已在编辑器，点击无效属预期，但同样留痕可查
+        if let current = currentEditor, current.file.url == file.url, mainWindowView.isInEditorMode {
+            // FIX-023: 同文件已在编辑器（且视图真实可见），点击无效属预期，但同样留痕可查。
+            // R3 加 isInEditorMode 复核：视图已被藏（状态曾脱节）时不早退，落往下方向正常重开
             UXEventLog.shared.action("enter_editor_noop", detail: ["reason": "already_open", "file": file.name])
             return
         }

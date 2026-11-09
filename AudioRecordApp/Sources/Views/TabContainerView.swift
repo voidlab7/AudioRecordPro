@@ -122,8 +122,9 @@ class TabContainerView: NSView {
     /// 添加Tab
     func addTab(_ tab: TabItem) {
         tabs.append(tab)
+        mountTabContent(tab)
         createTabButton(for: tab)
-        
+
         // 如果是第一个Tab，自动选中
         if selectedTabId == nil {
             selectTab(tab.id)
@@ -218,22 +219,26 @@ class TabContainerView: NSView {
         }
     }
     
-    private func updateContentView(with tab: TabItem) {
-        // 移除当前内容视图的所有子视图
-        for subview in contentView.subviews {
-            subview.removeFromSuperview()
-        }
-        
-        // 添加新的内容视图
+    /// FIX-023 R3: Tab 内容一次性常驻挂载，切换仅翻转 isHidden——
+    /// 原实现每次切换 remove/add 触发 AppKit 对整个内容树（FILE Tab 含 210 行列表）
+    /// 全量重布局，实测每次点 FILE 恒 ~1.1s 主线程卡顿（UXEvents seq62/65/68 时序实锤）
+    private func mountTabContent(_ tab: TabItem) {
         tab.view.translatesAutoresizingMaskIntoConstraints = false
+        tab.view.isHidden = true
         contentView.addSubview(tab.view)
-        
+
         NSLayoutConstraint.activate([
             tab.view.topAnchor.constraint(equalTo: contentView.topAnchor),
             tab.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             tab.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             tab.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
         ])
+    }
+
+    private func updateContentView(with tab: TabItem) {
+        for item in tabs {
+            item.view.isHidden = (item.id != tab.id)
+        }
     }
     
 }

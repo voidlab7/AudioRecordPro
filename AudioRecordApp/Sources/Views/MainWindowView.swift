@@ -684,7 +684,10 @@ class MainWindowView: NSView {
 extension MainWindowView: SidebarViewDelegate {
     func sidebarViewDidChangeSourceSelection(_ view: SidebarView) {
         if isInEditorMode {
-            hideEditor()
+            // FIX-023 R3: 改走控制器正规退出（存草稿+清 currentEditor+editor_hidden 留痕）。
+            // 原裸 hideEditor 只藏视图不清 MainVC.currentEditor，FILE Tab 重进时被
+            // enterEditor 的同文件早退拦成 noop——「切回录音再点 FILE 编辑器不回来」实锤根因
+            delegate?.mainWindowViewDidRequestCloseEditor(self)
         }
         updateTracksDisplay()
     }
@@ -935,6 +938,8 @@ protocol MainWindowViewDelegate: AnyObject {
     func mainWindowViewDidRenameFile(_ view: MainWindowView, file: RecordedFileInfo, newName: String)
     func mainWindowViewDidChangeMixAudio(_ view: MainWindowView, enabled: Bool)
     func mainWindowViewDidEnterFilesTab(_ view: MainWindowView, preferredFile: RecordedFileInfo?)
+    /// FIX-023 R3: 请求关闭编辑器（走 exitEditor 正规退出，状态机与视图同步）
+    func mainWindowViewDidRequestCloseEditor(_ view: MainWindowView)
     func mainWindowViewDidSeekToProgress(_ view: MainWindowView, progress: Double)
     func mainWindowViewDidBeginScrubbing(_ view: MainWindowView)
     func mainWindowViewDidEndScrubbing(_ view: MainWindowView)

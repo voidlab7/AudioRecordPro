@@ -125,9 +125,17 @@ class RecordedFilesView: NSView {
     var firstFileInfo: RecordedFileInfo? { recordedFiles.first }
 
     /// 外部设置选中行（高亮，不触发 delegate 回调，避免回环）
+    /// FIX-023 R3: 原地翻高亮标志，不再全量重建 210 行（重建是主线程卡顿源）
     func setSelectedFile(_ file: RecordedFileInfo) {
         selectedFile = file
-        rebuildFileRows()
+        updateSelectionHighlight()
+    }
+
+    /// 原地更新各行选中态（按 url 匹配，不重建视图）
+    private func updateSelectionHighlight() {
+        for case let row as IndustrialRecordedFileRowView in fileStack.arrangedSubviews {
+            row.isSelectedRow = (row.file.url == selectedFile?.url)
+        }
     }
 
     // MARK: - Private Methods
@@ -155,8 +163,7 @@ class RecordedFilesView: NSView {
             row.isSelectedRow = (selectedFile?.url == file.url)
             row.onSelect = { [weak self] in
                 guard let self = self else { return }
-                self.selectedFile = file
-                self.rebuildFileRows()
+                self.setSelectedFile(file)
                 self.delegate?.recordedFilesViewDidSelectFile(self, file: file)
             }
             row.onDoubleClick = { [weak self] in
@@ -247,6 +254,8 @@ class RecordedFilesView: NSView {
 
 // MARK: - IndustrialRecordedFileRowView
 final class IndustrialRecordedFileRowView: NSView {
+    /// 本行对应的文件（FIX-023 R3: 高亮原地匹配用，url 即身份）
+    let file: RecordedFileInfo
     var onSelect: (() -> Void)?
     var onDoubleClick: (() -> Void)?
     var onEdit: (() -> Void)?
@@ -261,12 +270,14 @@ final class IndustrialRecordedFileRowView: NSView {
     private var isHovering = false
 
     init(file: RecordedFileInfo) {
+        self.file = file
         super.init(frame: .zero)
         setupView()
         configure(with: file)
     }
 
     required init?(coder: NSCoder) {
+        self.file = RecordedFileInfo(url: URL(fileURLWithPath: "/"), name: "", date: Date(), duration: 0, size: 0)
         super.init(coder: coder)
         setupView()
     }
