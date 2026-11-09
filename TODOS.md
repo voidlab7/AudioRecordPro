@@ -18,7 +18,7 @@
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | UI-047     | 编辑工具栏形态对齐 ardot 设计（Play/Undo/Redo/Split/Trim/SilenceTrim/Normalize/Delete 图标全换）+ 淡入淡出入口与功能先移除 + 播放头手柄盾牌化（现椭圆） | P2 | 待需求审核 | 来源老板 2026-11-09 截图（工具栏绿框）+口述；ardot 已核对：图标帧 9 枚 24×24（3:312~3:337，节点名即语义）+参考图 27:1；手柄现状=圆角矩形 9×14 r3（PlayheadOverlayView.swift:87-128，UI-045 引入冲掉 UI-033 盾牌）；详情见活跃单 |
-| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | ready-for-review | R1 定谳+死区路由交付后，老板 2026-11-10 验收拍板口径：**切到 FILE 立马选中首个/上次选中录音并开轨道编辑器**（原疑点3 定案）；R2 已交付（`24da5ac`，FILE Tab=编辑区语义）；worktree 构建已重启待老板复验；详情见活跃单 |
+| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | done ✅ | 2026-11-10 老板实机验收；master = merge loop/FIX-023（终版 2495de0，R1 死区路由/埋点 + R2 FILE Tab=编辑区语义 + R3 状态脱节/卡顿修复）；定谳证伪「行累积」；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | REL-001    | 分发收款链路启动：Apple Dev 个人账号 + Paddle Individual + Payoneer | P0 | 待需求审核 | 老板拍板 2026-10-19：直售+Paddle+免费Pro买断；**护照是 Paddle 验证硬前置**；⚠️ 老板定：REL 系列先调研证实，功能完善优先 |
 | INFRA-005  | 自进化循环机制 LoopBuddy MVP：观察→提案→分诊→执行→自测→交付→反哺的调度无关循环体；夜跑/手动/定时均只是触发方式 | P0 | done ✅ | 老板 2026-10-19 审核通过；R3 轮（10-25）七步真实跑通，观察 6/6 源 → 2 提案全 A 类零扩权 → FIX-013 + build TCC 修复双交付；**2026-10-25 21:46 老板会话内「验收」闭环**；战报 docs/LoopBuddy/R3-2026-10-25-战报.md |
 | INFRA-006  | UI 自验 lite 通道：触发器 uitest 位 + App 内脚本化命令序列 + 外部 UXEvents 断言脚本 | P1 | done ✅ | 10-24 老板交付验收（merge 980cacf）；验收现场复跑 6/6 PASS，AX 18 按钮可达；即 INFRA-005 自测步正式入口 |
@@ -144,43 +144,7 @@
 
 ---
 
-### FIX-023 FILE 列表点击录音未切换到轨道编辑模式 | P1 | S-M | [ready-for-review]
-
-> 需求审核记录：**已审核**——老板 2026-11-09「tab 执行 FIX-023」口令即通过（通过即开工）。
-> 来源：老板 2026-11-09 截图（主界面 FILE 列表，红框=FILE 按钮，第一行 173212 已高亮选中）+ 口述「点击这个没有切换到轨道编辑模式」。
-
-**现象**：侧边栏切到 FILE 列表后点击录音，主区域停留在「Ready to Record」，未进入轨道编辑器。
-
-**定谳结论（2026-11-09 执行侧，硬证据）**：
-1. **「行视图累积」证伪**：磁盘 `~/Library/Containers/com.microlab.loocap/Data/Library/Application Support/Recordings/` 实有 **210 个 .arlock**（`ls | wc -l` 实数）；后获取证会话 6B58D036（1.1.16，23:16-23:42）`FileList.load count=210` 与磁盘一致。**207 行 = 210 − 3 解密失败跳过**（fileStack 高度 13252px = 2+207×64+2 精确吻合）。列表与磁盘 1:1 忠实，`rebuildFileRows` 无 bug——前取证「实际仅 ~12 个」是数错目录（Documents/AudioRecordings 是 V1 .wav 旧仓）。
-2. **「点击不切换」未在任何日志复现**：9EE0C85A（1.1.15）7 次行点击 + 6B58D036（1.1.16）完整会话，行点击→`enter_editor`→`editor_shown` 均 100% 触发且 file 字段与点击行一致。疑点2（累积→点击失败因果）随前提消解。剩余不可归因的静默早退路径只有两条（录制中 / 同文件已开），本轮已补打点，未来任何「没反应」可归因。
-3. **实锤缺陷 = FILE/RECORD 按钮上缘 6pt 布局边距死区**：按钮 32pt 高居中于 44pt tabBarView，上下各 6pt 边距点击落在 tabBarView 无人响应（23:02:41-42 连续 2 次 miss 实录；老板红框正是 FILE 按钮）。已修。
-
-**交付（loop/FIX-023 `1032035`，3 文件 +57/−8）**：
-- `TabContainerView.swift`：新增 `TabBarHitRouteView`——Tab 栏死区点击按水平范围路由到所属按钮（整个栏高=按钮热区），视觉零变化
-- `MainViewController.swift`：`enterEditor` 两个静默早退分支补 UXEvent（`enter_editor_denied{reason:recording}` / `enter_editor_noop{reason:already_open}`）；`FileList.load` 打点补 `disk/skipped` 口径
-- `RecordedFilesView.swift`：refresh 路径对齐补 `FileList.scan{count,disk,skipped}`——列表行数与磁盘数的证据链从此单事件可查
-
-**自验证据**：
-- `bash build-app.sh` exit 0（worktree 构建，产物 build/Loocap.app @ e4770f2+1032035）
-- SDK 回归 `swift test --disable-sandbox`：**148 tests / 0 failures**（基线自 89 增至 148，全绿）
-- ⚠️ **lite 通道与实机复验待补**：老板 Loocap 实例正在运行（23:42 会话后未退出），lite 需 `pkill -x Loocap` 拉起，按独占资源约定让路未跑。老板关闭 App 后跑 `bash scripts/test-ui-lite.sh`（worktree 构建）或下次发版复验即可
-
-**R2（2026-11-10 验收反馈驱动，`24da5ac`）**：老板看 R1 构建后拍板口径——「我点 file 的时候，编辑区域没有选中第一个音频，右边不是轨道；核心修复：从录音切到 file，立马选中第一个，或者选中之前选中的那个录音」= 原疑点3 定案，**FILE Tab 承担进编辑语义**。已实现：
-- `RecordedFilesView`：暴露 `selectedFileInfo`/`firstFileInfo` + `setSelectedFile`（高亮不触发 delegate 回环）
-- `SidebarView`：协议新增 `sidebarViewDidEnterFilesTab(preferredFile:)`；切 recordedFiles Tab 时解析 preferred（上次选中 ?? 首个）、列表行同步高亮、交外层开编辑器
-- `MainWindowView`/`MainViewController`：转发 + `enterEditor(preferred)`（空列表维持 Ready to Record；录制中被既有守卫拦下留痕）
-- 新构建已重启（会话 9D561945），待老板复验
-
-**待老板（复验清单）**：
-- [ ] RECORD→FILE 切换：立马选中首个（或上次选中的）录音并显示轨道编辑器
-- [ ] 点列表其他行：编辑器切换到该行文件（原行为，回归确认）
-- [ ] FILE/RECORD 按钮上/下边缘 6pt 内点击可命中（R1 死区路由）
-- [ ] lite 补跑 PASS
-
-**不做什么**：不改编辑器本体；不改录音链路；不动 UI-046 电平条
-
-**证据**：UXEvents jsonl `uxevents_20261109-231626_6B58D036.jsonl`（本盘现存，173KB/142 事件；9EE0C85A 已随容器清理，关键数字抄录上文）；磁盘实数 `Application Support/Recordings/*.arlock = 210`
+### FIX-023 FILE 列表点击录音未切换到轨道编辑模式 | P1 | S-M | [done ✅ 2026-11-10 老板交付验收 → 正文见 `docs/归档/TODOS-done-2026-11.md`]
 
 ---
 

@@ -223,3 +223,15 @@
 > 实现：编辑态右侧挂电平条（LevelMeterCardView 规格复用）；电平源=播放链 tap 实时驱动 L/R（编辑态 isCaptureRunning=false，禁止复用录音回调链）；暂停/停止/播放结束一律回落槽底（老板拍板无冻结态）；单声道 R 跟随 L；贴右缘全高不与转写分栏抢宽。
 > 验收标准全部达成：刻度/配色/字体与主界面一致（实机对照）；播放实时跳动、停止回落；主界面零回归；转写分栏拖拽零回归。
 > 交付与验收：worktree 终版 `8b384cb`（含限域 lite 与证据 docs/证据/UI046-20261108/）；2026-11-09 老板实机「验收通过」；master = merge loop/UI-046，合并态 build 16（@8b384cb）/ SDK 148/148 / lite PASS（⚠️ 首轮合并态 lite FAIL 为环境问题——merge 前 kill 实例后未重启，AX 枚举 0 窗口；重启 App 复跑 PASS，非代码回归）。
+
+---
+
+### FIX-023 FILE 列表点击录音未切换到轨道编辑模式 | P1 | S-M | [done · 2026-11-10 验收]
+
+> 来源：老板 2026-11-09 截图（红框=FILE 按钮）+「点击这个没有切换到轨道编辑模式」；同日「执行」口令=需求审核通过。执行分支 loop/FIX-023（Tab）。
+> **定谳（R1，三疑点全闭环，UXEvents 硬证据）**：①「行视图累积 207/12」证伪——磁盘 Application Support/Recordings 实有 210 个 .arlock，207 行=210−3 解密跳过（后复测 210/210 全可读），列表与磁盘 1:1 忠实，前取证「~12 个」系数错目录（Documents/AudioRecordings 是 V1 .wav 旧仓）；②「点击不切换」两实机会话（1.1.15 七连点/1.1.16 完整会话）100% 触发 enter_editor，未复现；③实锤缺陷=FILE/RECORD 按钮上缘 6pt 布局死区（23:02 连续 2 次 miss 实录）。
+> **老板验收拍板口径（R2，原疑点3 定案）**：「从录音切到 file，立马选中第一个，或者选中之前选中的那个录音」= FILE Tab 承担进编辑语义。
+> **R3（老板验收反馈驱动，UXEvents 实锤双根因）**：①「重进不出来」——切回 RECORD 走裸 hideEditor 不清 MainVC.currentEditor，FILE 重进被同文件早退拦成 noop（seq61-94 连点 8 次全 noop）；②「卡 1.1s」——TabContainerView 每次切换 remove/add 内容视图触发 210 行全量重布局（click→tab_changed 恒 ~1.1s）。
+> **实现（5 文件 +135/−20）**：TabBarHitRouteView 死区点击路由（R1）；FileList.load/scan 补 disk/skipped 口径 + enterEditor 静默早退留痕 enter_editor_denied/noop（R1）；FILE Tab 切入即选中（上次选中??首个）并交外层 enterEditor（R2）；Tab 内容常驻挂载+isHidden 翻转（滚动位置保留）、行选中高亮原地更新（行携 file 字段）、裸 hideEditor→exitEditor 正规退出+isInEditorMode 复核（R3）。
+> 验收：2026-11-10 老板实机「验收通过」（R3 构建会话 C5953444：切入秒出、来回切正确、行点击瞬时）；master `2495de0` = merge loop/FIX-023（R1 1032035/R2 24da5ac/R3 cd76152）；SDK 148/148（worktree 态）；lite 未跑（独占资源让路，老板实机验收替代，非阻塞项）。
+> 证据：docs/证据/2026-11-09-FIX023-定谳与交付结论.md；UXEvents 9D561945/C5953444 现存容器。
