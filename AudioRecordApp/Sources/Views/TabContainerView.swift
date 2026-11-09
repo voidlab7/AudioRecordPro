@@ -21,12 +21,35 @@ protocol TabContainerViewDelegate: AnyObject {
     func tabContainerViewDidSelectTab(_ view: TabContainerView, tabId: String)
 }
 
+// MARK: - TabBarHitRouteView (FIX-023)
+/// Tab 栏命中路由：按钮在 44pt 栏内上下各留 6pt 布局边距，点进边距（死区）原先
+/// 落在 tabBarView 上无人响应（UXEvents 实录：2026-11-09 23:02 连续 2 次点 FILE
+/// 按钮上缘 miss）。本视图把死区点击路由到「水平范围覆盖该点」的 Tab 按钮——
+/// 整个栏高都算按钮热区，视觉零变化。
+final class TabBarHitRouteView: NSView {
+    /// 由 TabContainerView 注入当前全部 Tab 按钮
+    var tabButtons: () -> [NSView] = { [] }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        // 正常命中小视图（按钮本体/内部 label 等）原样返回
+        if let hit = super.hitTest(point), hit !== self { return hit }
+        // 死区（点在 tabBarView 自身）：按水平范围路由到所属按钮
+        for button in tabButtons() {
+            let frame = convert(button.frame, from: button.superview)
+            if point.x >= frame.minX, point.x <= frame.maxX {
+                return button
+            }
+        }
+        return self
+    }
+}
+
 // MARK: - TabContainerView
 /// Tab容器视图 - 管理多个Tab的切换
 class TabContainerView: NSView {
-    
+
     // MARK: - UI Components
-    private let tabBarView = NSView()
+    private let tabBarView = TabBarHitRouteView()
     private let contentView = NSView()
     private var tabButtons: [String: IndustrialTabButtonView] = [:]
     private var selectedTabId: String?
@@ -62,6 +85,11 @@ class TabContainerView: NSView {
         // Industrial Design: 深灰背景
         tabBarView.layer?.backgroundColor = IndustrialColors.surfaceContainerHigh.cgColor
         tabBarView.translatesAutoresizingMaskIntoConstraints = false
+        // FIX-023: 死区点击路由到水平范围所属的 Tab 按钮
+        tabBarView.tabButtons = { [weak self] in
+            guard let self else { return [] }
+            return self.tabs.compactMap { self.tabButtons[$0.id] }
+        }
         addSubview(tabBarView)
     }
     
@@ -94,8 +122,9 @@ class TabContainerView: NSView {
     /// 添加Tab
     func addTab(_ tab: TabItem) {
         tabs.append(tab)
+        mountTabContent(tab)
         createTabButton(for: tab)
-        
+
         // 如果是第一个Tab，自动选中
         if selectedTabId == nil {
             selectTab(tab.id)
@@ -190,22 +219,26 @@ class TabContainerView: NSView {
         }
     }
     
-    private func updateContentView(with tab: TabItem) {
-        // 移除当前内容视图的所有子视图
-        for subview in contentView.subviews {
-            subview.removeFromSuperview()
-        }
-        
-        // 添加新的内容视图
+    /// FIX-023 R3: Tab 内容一次性常驻挂载，切换仅翻转 isHidden——
+    /// 原实现每次切换 remove/add 触发 AppKit 对整个内容树（FILE Tab 含 210 行列表）
+    /// 全量重布局，实测每次点 FILE 恒 ~1.1s 主线程卡顿（UXEvents seq62/65/68 时序实锤）
+    private func mountTabContent(_ tab: TabItem) {
         tab.view.translatesAutoresizingMaskIntoConstraints = false
+        tab.view.isHidden = true
         contentView.addSubview(tab.view)
-        
+
         NSLayoutConstraint.activate([
             tab.view.topAnchor.constraint(equalTo: contentView.topAnchor),
             tab.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             tab.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             tab.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
         ])
+    }
+
+    private func updateContentView(with tab: TabItem) {
+        for item in tabs {
+            item.view.isHidden = (item.id != tab.id)
+        }
     }
     
 }
