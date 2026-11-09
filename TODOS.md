@@ -17,7 +17,8 @@
 | 单号         | 标题                                 | P  | 状态          | 备注                                     |
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
-| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | 待需求审核 | 来源老板 2026-11-09 截图（红框=FILE 按钮）+「点击这个没有切换到轨道编辑模式」；UXEventLog 实机取证：本会话 7 次行点击全部 enter_editor 成功，但 fileStack 高度 13252px≈207 行 vs 实际 ~12 文件=行重建未清干净；详情见活跃单 |
+| UI-047     | 编辑工具栏形态对齐 ardot 设计（Play/Undo/Redo/Split/Trim/SilenceTrim/Normalize/Delete 图标全换）+ 淡入淡出入口与功能先移除 + 播放头手柄盾牌化（现椭圆） | P2 | 待需求审核 | 来源老板 2026-11-09 截图（工具栏绿框）+口述；ardot 已核对：图标帧 9 枚 24×24（3:312~3:337，节点名即语义）+参考图 27:1；手柄现状=圆角矩形 9×14 r3（PlayheadOverlayView.swift:87-128，UI-045 引入冲掉 UI-033 盾牌）；详情见活跃单 |
+| FIX-023    | FILE 列表点击录音未切换到轨道编辑模式（行视图累积 207/12 实锤，复现路径待定谳） | P1 | ready-for-review | 2026-11-09 老板「执行」口令=需求审核通过；定谳：「行累积」证伪（磁盘实有 210 个 .arlock，207 行=210−3 解密跳过，列表 1:1 忠实）、点击链路两实机会话 100% 触发、实锤缺陷=FILE 按钮上缘 6pt 死区；交付=死区路由+切换全路径留痕+列表磁盘口径埋点（loop/FIX-023 `1032035`，build exit 0 / SDK 148/148）；lite 与实机复验因老板 Loocap 在跑让路待补；详情见活跃单 |
 | REL-001    | 分发收款链路启动：Apple Dev 个人账号 + Paddle Individual + Payoneer | P0 | 待需求审核 | 老板拍板 2026-10-19：直售+Paddle+免费Pro买断；**护照是 Paddle 验证硬前置**；⚠️ 老板定：REL 系列先调研证实，功能完善优先 |
 | INFRA-005  | 自进化循环机制 LoopBuddy MVP：观察→提案→分诊→执行→自测→交付→反哺的调度无关循环体；夜跑/手动/定时均只是触发方式 | P0 | done ✅ | 老板 2026-10-19 审核通过；R3 轮（10-25）七步真实跑通，观察 6/6 源 → 2 提案全 A 类零扩权 → FIX-013 + build TCC 修复双交付；**2026-10-25 21:46 老板会话内「验收」闭环**；战报 docs/LoopBuddy/R3-2026-10-25-战报.md |
 | INFRA-006  | UI 自验 lite 通道：触发器 uitest 位 + App 内脚本化命令序列 + 外部 UXEvents 断言脚本 | P1 | done ✅ | 10-24 老板交付验收（merge 980cacf）；验收现场复跑 6/6 PASS，AX 18 按钮可达；即 INFRA-005 自测步正式入口 |
@@ -114,40 +115,65 @@
 
 ---
 
-### FIX-023 FILE 列表点击录音未切换到轨道编辑模式 | P1 | S-M | [待需求审核]
+### UI-047 编辑工具栏形态对齐 ardot 设计 + 淡入淡出先移除 + 播放头手柄盾牌化 | P2 | M | [待需求审核]
 
 > 需求审核记录：**待老板审核**（2026-11-09 入池）。
+> 来源：老板 2026-11-09 截图（编辑工具栏，绿框标注）+ 口述「工具栏变成这个形式。注意 UI，可以使用连接器 ardot」「淡入淡出的入口可以先去掉，淡入淡出的功能先去掉」「这个指针箭头也要改成像盾牌形状的，不是现在的一个椭圆」。
+
+**ardot 核对结论（2026-11-09）**：目标按钮组在设计文件里有现成 24×24 图标帧 ×2 组（节点名即语义）：`3:312` Play / `3:314` Undo / `3:317` Redo / `3:320` Split / `3:323` Trim / `3:326` Silence Trim / `3:331` Normalize / `3:335` Fade / `3:337` Delete（第二组 x1220 起每 44px 一枚；第一组 `3:2`~`3:27` 同名）。参考图 `27:1` 剪映风格音频编辑（1920×1080）。老板截图绿框即此工具栏形态。实现以 ardot 为唯一 UI 真相（老板明示可用连接器）。
+
+**做什么**：
+1. 工具栏按钮集合与顺序对齐设计帧：**Play / Undo / Redo / Split / Trim / Silence Trim / Normalize / Delete**，图标按 ardot 帧逐枚还原（剪映线性风格，含分组分隔线）；现 UI-026 R13 形态（裁剪/切分/删除|静音裁剪/标准化/淡入淡出）退役
+2. **淡入淡出移除**：入口（工具栏按钮）与功能（Fade 命令/`drawFadeHandles` 三角拖柄链路）整体先撤，后续要恢复另开单回池
+3. **播放头手柄盾牌化**：现状=实心圆角矩形 9×14 r3（`PlayheadOverlayView.swift:87-128`，UI-045 对齐 mockup 3:303 时引入，视觉呈椭圆/药丸，把 UI-033 盾牌形冲掉）→ 改盾牌形（方形+下尖三角，对齐老板截图参考），0:00/末端 clamp 内收行为不回归
+
+**不做什么**：不改录音链路；不动转写分栏拖拽与轨道布局（UI-045 成果零回归）；Normalize 功能不动（老板未点名，仅随单换图标）
+
+**边缘情况**：
+- Trim 交互语义核对：设计帧 Trim 与现「选区式裁剪」是否同义（一键裁到播放头 vs 选区裁剪），实现前对照参考图确认
+- Play 按钮进顶栏后，现底部预览播放键去留（设计帧 Play 为顶栏首枚，默认按设计执行）
+- Fade 移除后 undo/redo 队列兼容：历史草稿含 Fade 命令时重放需容错（跳过未知命令不崩）
+
+**验收标准**（草案，需求审核后定稿）：
+- [ ] 工具栏按钮集合/顺序/图标形态 == ardot 帧集合 − Fade（实机对照截图，逐枚核对）
+- [ ] 淡入淡出按钮与拖柄全链消失；含 Fade 命令的历史草稿可正常打开重放（跳过容错）
+- [ ] 播放头手柄呈盾牌形（方+下尖三角），非椭圆；clamp/贴顶行为不回归
+- [ ] 合并态回归 `build-app.sh` exit 0 / SDK 全过 / lite PASS
+
+**预估**：M（图标逐枚还原 + Fade 全链拆除 + 手柄改形 + 草稿容错）
+
+---
+
+### FIX-023 FILE 列表点击录音未切换到轨道编辑模式 | P1 | S-M | [ready-for-review]
+
+> 需求审核记录：**已审核**——老板 2026-11-09「tab 执行 FIX-023」口令即通过（通过即开工）。
 > 来源：老板 2026-11-09 截图（主界面 FILE 列表，红框=FILE 按钮，第一行 173212 已高亮选中）+ 口述「点击这个没有切换到轨道编辑模式」。
 
 **现象**：侧边栏切到 FILE 列表后点击录音，主区域停留在「Ready to Record」，未进入轨道编辑器。
 
-**取证（2026-11-09 23:02-23:04 实机会话 9EE0C85A，运行 1.1.15，UXEvents jsonl）**：
-- 本会话 7 次列表行点击（行本体/行内文字）**全部触发 `enter_editor` + `editor_shown`**，且 file 与点击行显示名一致——「点击无响应」在该日志中未复现，老板口述与日志矛盾，复现路径待定谳
-- **行视图累积实锤**：`RecordedFilesView.fileStack`（FlippedStackView）高度 **13252px = 2 + 207×64 + 2**，而实际录音仅 ~12 个（正常应 ~780px）；editor_shown 视图树快照同场数出 **207 个 IndustrialRecordedFileRowView 节点**。`rebuildFileRows` 先清后建（removeArrangedSubview + removeFromSuperview）理论平衡，累积 = 存在未清干净/重复添加路径
-- FILE 按钮（IndustrialTabButtonView frame {{132,6},{120,32}}）上缘 ~6px 内点击落在 tabBarView 死区不响应（23:02:41-42 连续 2 次 miss，第 3 次下移进按钮才命中）
-- 编辑器同会话进入 7 次（仅 1 次显式退出回录制区，其余为列表换文件 cross-dissolve）
+**定谳结论（2026-11-09 执行侧，硬证据）**：
+1. **「行视图累积」证伪**：磁盘 `~/Library/Containers/com.microlab.loocap/Data/Library/Application Support/Recordings/` 实有 **210 个 .arlock**（`ls | wc -l` 实数）；后获取证会话 6B58D036（1.1.16，23:16-23:42）`FileList.load count=210` 与磁盘一致。**207 行 = 210 − 3 解密失败跳过**（fileStack 高度 13252px = 2+207×64+2 精确吻合）。列表与磁盘 1:1 忠实，`rebuildFileRows` 无 bug——前取证「实际仅 ~12 个」是数错目录（Documents/AudioRecordings 是 V1 .wav 旧仓）。
+2. **「点击不切换」未在任何日志复现**：9EE0C85A（1.1.15）7 次行点击 + 6B58D036（1.1.16）完整会话，行点击→`enter_editor`→`editor_shown` 均 100% 触发且 file 字段与点击行一致。疑点2（累积→点击失败因果）随前提消解。剩余不可归因的静默早退路径只有两条（录制中 / 同文件已开），本轮已补打点，未来任何「没反应」可归因。
+3. **实锤缺陷 = FILE/RECORD 按钮上缘 6pt 布局边距死区**：按钮 32pt 高居中于 44pt tabBarView，上下各 6pt 边距点击落在 tabBarView 无人响应（23:02:41-42 连续 2 次 miss 实录；老板红框正是 FILE 按钮）。已修。
 
-**疑点（执行侧先定谳再动手）**：
-1. 行累积根因：clear 循环为何失效（怀疑 NSStackView detached views / 重复重建入口 / addRecordedFile 链路）
-2. 行累积与「点击不切换」的因果：行错位/命中异常是否即老板所见；需覆盖「点击已选中行」「进出编辑器后回点」等特定序列
-3. 预期行为口径待老板审核拍板：点录音行进编辑器（现状设计）是否即老板预期；FILE 按钮本身是否也要承担「进入编辑」语义
+**交付（loop/FIX-023 `1032035`，3 文件 +57/−8）**：
+- `TabContainerView.swift`：新增 `TabBarHitRouteView`——Tab 栏死区点击按水平范围路由到所属按钮（整个栏高=按钮热区），视觉零变化
+- `MainViewController.swift`：`enterEditor` 两个静默早退分支补 UXEvent（`enter_editor_denied{reason:recording}` / `enter_editor_noop{reason:already_open}`）；`FileList.load` 打点补 `disk/skipped` 口径
+- `RecordedFilesView.swift`：refresh 路径对齐补 `FileList.scan{count,disk,skipped}`——列表行数与磁盘数的证据链从此单事件可查
 
-**做什么**（草案）：
-1. 根治 fileStack 行累积：任意操作序列（启动/切 Tab/点行/进出编辑器/录制完成 addRecordedFile）后行数恒等于 .arlock 文件数
-2. 点击录音行 100% 进入轨道编辑器，打开文件与点击行一致（enter_editor 事件 file 字段断言）
-3. FILE/RECORD 按钮 hit 区与可视区一致（或老板裁决保留现热区）
+**自验证据**：
+- `bash build-app.sh` exit 0（worktree 构建，产物 build/Loocap.app @ e4770f2+1032035）
+- SDK 回归 `swift test --disable-sandbox`：**148 tests / 0 failures**（基线自 89 增至 148，全绿）
+- ⚠️ **lite 通道与实机复验待补**：老板 Loocap 实例正在运行（23:42 会话后未退出），lite 需 `pkill -x Loocap` 拉起，按独占资源约定让路未跑。老板关闭 App 后跑 `bash scripts/test-ui-lite.sh`（worktree 构建）或下次发版复验即可
+
+**待老板（验收时拍板）**：
+- [ ] 预期行为口径（原疑点3）：点录音行进编辑器（现状设计，日志证实工作正常）是否即你预期？FILE 按钮本身是否也要承担「进入编辑」语义（点 FILE 直接打开选中文件编辑器）？
+- [ ] Tab 死区路由手感复验：FILE/RECORD 按钮上/下边缘 6pt 内点击应可命中
+- [ ] lite 补跑 PASS
 
 **不做什么**：不改编辑器本体；不改录音链路；不动 UI-046 电平条
 
-**验收标准**（草案，需求审核后定稿）：
-- [ ] 视图树快照：任意操作序列后 IndustrialRecordedFileRowView 数量 == 实际文件数（含连续进出编辑器 10 轮压测）
-- [ ] 实机连点 10 次不同行，enter_editor 全触发且 file 与行显示名逐一对应
-- [ ] FILE 按钮可视区边缘点击可命中
-- [ ] 合并态回归 `build-app.sh` exit 0 / SDK 全过 / lite PASS
-
-**预估**：S-M（重现 → 定谳 → 修复 + 断言）
-
-**证据**：UXEvents jsonl 在沙箱容器 `~/Library/Containers/com.microlab.loocap/Data/Documents/AudioRecordings/Logs/UXEvents/uxevents_20261109-230217_9EE0C85A.jsonl`（容器可能随重装清理，关键数字已抄录上文）
+**证据**：UXEvents jsonl `uxevents_20261109-231626_6B58D036.jsonl`（本盘现存，173KB/142 事件；9EE0C85A 已随容器清理，关键数字抄录上文）；磁盘实数 `Application Support/Recordings/*.arlock = 210`
 
 ---
 
