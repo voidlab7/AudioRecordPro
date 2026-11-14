@@ -148,6 +148,7 @@ class EditorViewController {
             waveformView.loadAudio(from: buffer, sampleRate: format.sampleRate)
             navigationBar.setAllToolsEnabled(true)
             navigationBar.setToolEnabled(.trim, enabled: false)
+            navigationBar.updateSplitDeleteState(hasSplit: false)  // UI-024: 新文件无切分点
             updateStatusBar()
             // FEAT-007: 恢复增益（音量线状态随草稿）
             if let draft = EditDraftStore.shared.draft(for: file.url), draft.clipGain != 1.0 {
@@ -433,6 +434,7 @@ class EditorViewController {
                         self.waveformView.loadAudio(from: buffer, sampleRate: format.sampleRate)
                         self.navigationBar.setAllToolsEnabled(true)
                         self.navigationBar.setToolEnabled(.trim, enabled: false)
+                        self.navigationBar.updateSplitDeleteState(hasSplit: false)  // UI-024: 新文件无切分点
                         // UI-020: 读数三框键入上界
                         self.toolbar.selectionReadout.totalDuration = Double(buffer.frameLength) / format.sampleRate
                         self.updateStatusBar()
@@ -586,6 +588,48 @@ class EditorViewController {
             }
         }
         report("draft_render", renderFrames == nRedo, ["frames": renderFrames, "expected": nRedo])
+
+        // 8b) UI-024: 切割点快捷删除（删左/删右，剪映分割组合）——复用 UI-022 命令 + 切分点重置。
+        // 用户路径模拟：守卫（无切分点拒执行）→ 切一刀 → 删左 → undo → 切一刀 → 删右 → undo 还原。
+        // undo 不恢复切分线=本单语义（重设 splitPointTime 模拟用户再切一刀）。
+        waveformView.splitPointTime = nil
+        let guardFrames = Int(audioBuffer?.frameLength ?? 0)
+        performDeleteSplitLeft()   // 无切分点：no-op
+        report("split_delete_guard", Int(audioBuffer?.frameLength ?? 0) == guardFrames,
+               ["ok": Int(audioBuffer?.frameLength ?? 0) == guardFrames])
+
+        let curDur = Double(audioBuffer?.frameLength ?? 0) / sr
+        let split2OK = executeCommand(SplitAudioClipCommand(time: curDur * 0.5))
+        if split2OK {
+            waveformView.splitPointTime = curDur * 0.5
+            waveformView.needsDisplay = true
+            navigationBar.updateSplitDeleteState(hasSplit: true)
+        }
+        let nPreLeft = Int(audioBuffer?.frameLength ?? 0)
+        performDeleteSplitLeft()
+        let nAfterLeft = Int(audioBuffer?.frameLength ?? 0)
+        let expectLeft = nPreLeft - Int((curDur * 0.5 * sr).rounded())
+        let leftOK = split2OK && abs(nAfterLeft - expectLeft) <= 2 && waveformView.splitPointTime == nil
+        report("delete_split_left", leftOK,
+               ["ok": leftOK, "frames": nAfterLeft, "expected": expectLeft,
+                "split_cleared": waveformView.splitPointTime == nil])
+
+        undo()   // 恢复删左
+        let split3OK = executeCommand(SplitAudioClipCommand(time: curDur * 0.75))
+        if split3OK {
+            waveformView.splitPointTime = curDur * 0.75
+            waveformView.needsDisplay = true
+            navigationBar.updateSplitDeleteState(hasSplit: true)
+        }
+        let nPreRight = Int(audioBuffer?.frameLength ?? 0)
+        performDeleteSplitRight()
+        let nAfterRight = Int(audioBuffer?.frameLength ?? 0)
+        let expectRight = nPreRight - Int((curDur * 0.25 * sr).rounded())
+        let rightOK = split3OK && abs(nAfterRight - expectRight) <= 2 && waveformView.splitPointTime == nil
+        report("delete_split_right", rightOK,
+               ["ok": rightOK, "frames": nAfterRight, "expected": expectRight,
+                "split_cleared": waveformView.splitPointTime == nil])
+        undo()   // 还原现场（栈位置回退，buffer 回到原始；后续步骤用开头算的 dur 与原始时长一致）
 
         // 5) 自进程 AX 枚举：验证 AX 树可达性（XCUITest 查询的就是这条树）。
         // 判据 = windows 可读且遍历完成；按钮数作信息字段（自定义控件未设 accessibility role 时为 0，是真实暴露度信息）
@@ -1222,6 +1266,10 @@ extension EditorViewController: EditorNavigationBarDelegate {
             performTrim()
         case .split:
             handleSplit()   // UI-028: 原浮动条切分入口并入（播放头位置切分）
+        case .deleteSplitLeft:
+            performDeleteSplitLeft()   // UI-024: 删切割点左侧
+        case .deleteSplitRight:
+            performDeleteSplitRight()  // UI-024: 删切割点右侧
         case .silenceTrim:
             performSilenceTrim()
         case .normalize:
@@ -1723,6 +1771,7 @@ extension EditorViewController {
                 self.waveformView.loadAudio(from: buffer, sampleRate: format.sampleRate)
                 self.navigationBar.setAllToolsEnabled(true)
                 self.navigationBar.setToolEnabled(.trim, enabled: false)
+                self.navigationBar.updateSplitDeleteState(hasSplit: false)  // UI-024: 新文件无切分点
                 self.updateStatusBar()
                 self.restoreViewportState(session.viewportState)
                 self.loadTranscriptForCurrentFile()
@@ -1980,8 +2029,54 @@ extension EditorViewController: EditorKeyboardHandler {
         hasUnsavedChanges = true
         waveformView.splitPointTime = time
         waveformView.needsDisplay = true
+        navigationBar.updateSplitDeleteState(hasSplit: true)  // UI-024: 有切分点才可删左/删右
         updateStatusBar()
         logger.info("切分 audio clip at: \(String(format: "%.2f", time))s, splitFrame=\(cmd.splitFrame)")
+    }
+
+    /// UI-024: 删除切割点左侧/右侧（剪映分割组合）
+    /// 语义：删左 = 删 [0, split)；删右 = 删 [split, duration)——复用 UI-022 DeleteSelectionCommand
+    /// （undo/redo、FEAT-007 草稿链天然继承）；删除后切分点被吸收，splitPointTime 重置
+    func performDeleteSplitLeft() {
+        performDeleteSplitSide(isLeft: true)
+    }
+
+    func performDeleteSplitRight() {
+        performDeleteSplitSide(isLeft: false)
+    }
+
+    private func performDeleteSplitSide(isLeft: Bool) {
+        guard let buffer = audioBuffer, let format = audioFormat else { return }
+        guard let splitTime = waveformView.splitPointTime else { return }
+
+        let totalDuration = Double(buffer.frameLength) / format.sampleRate
+        // 切分点失效自愈（边界外的残线不可删，直接摘线）
+        guard splitTime > 0, splitTime < totalDuration else {
+            waveformView.splitPointTime = nil
+            waveformView.needsDisplay = true
+            navigationBar.updateSplitDeleteState(hasSplit: false)
+            logger.warning("切分点越界已清理: \(String(format: "%.2f", splitTime))s / \(String(format: "%.2f", totalDuration))s")
+            return
+        }
+
+        let command = DeleteSelectionCommand(
+            startTime: isLeft ? 0 : splitTime,
+            endTime: isLeft ? splitTime : totalDuration,
+            sampleRate: format.sampleRate,
+            totalFrames: buffer.frameLength
+        )
+        guard executeCommand(command) else { return }
+
+        // 切分点被吸收：摘线 + 按钮置灰；播放头对齐 performDelete 模式夹到删除起点
+        waveformView.splitPointTime = nil
+        waveformView.needsDisplay = true
+        navigationBar.updateSplitDeleteState(hasSplit: false)
+        let seekTarget = isLeft ? 0 : min(splitTime, waveformView.totalDuration)
+        editorWaveformView(waveformView, didSeekTo: seekTarget)
+        updateStatusBar()
+        let side = isLeft ? "左" : "右"
+        let kept = isLeft ? splitTime : totalDuration - splitTime
+        logger.info("删除切割点\(side): 剩余 \(String(format: "%.2f", waveformView.totalDuration))s（保留 \(String(format: "%.2f", kept))s 段）")
     }
     
     /// 删除选区（UI-022）：删掉 [start, end) 样本，播放头夹到选区起点，选区清空

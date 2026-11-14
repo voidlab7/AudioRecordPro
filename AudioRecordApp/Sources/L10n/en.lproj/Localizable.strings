@@ -45,6 +45,8 @@
 "分段" = "Segments";
 "切分" = "Split";
 "切分 @ %@s" = "Split @ %@s";
+"删除切割左侧" = "Delete Left of Split";
+"删除切割右侧" = "Delete Right of Split";
 "切换侧边栏" = "Toggle Sidebar";
 "创建 Process Tap 失败" = "Failed to create Process Tap";
 "创建聚合设备失败" = "Failed to create aggregate device";

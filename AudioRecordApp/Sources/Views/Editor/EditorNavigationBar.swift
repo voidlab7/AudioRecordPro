@@ -26,8 +26,9 @@ class EditorNavigationBar: NSView {
     private let bottomSeparator = CALayer()
 
     /// UI-026: 工具按功能分组（组间分隔线）——时间轴结构操作 | 音频效果操作
+    /// UI-024: 删切割左/右紧跟切分（剪映分割组合：切割 → 删左 → 删右）
     private let toolGroups: [[EditorToolType]] = [
-        [.trim, .split, .delete],
+        [.trim, .split, .deleteSplitLeft, .deleteSplitRight, .delete],
         [.silenceTrim, .normalize, .fade],
     ]
     
@@ -191,11 +192,17 @@ class EditorNavigationBar: NSView {
     func setToolEnabled(_ tool: EditorToolType, enabled: Bool) {
         toolButtons[tool]?.isEnabled = enabled
     }
-    
+
     func setAllToolsEnabled(_ enabled: Bool) {
         for button in toolButtons.values {
             button.isEnabled = enabled
         }
+    }
+
+    /// UI-024: 切割点快捷删除可用性——无切分点时「删左/删右」置灰
+    func updateSplitDeleteState(hasSplit: Bool) {
+        toolButtons[.deleteSplitLeft]?.isEnabled = hasSplit
+        toolButtons[.deleteSplitRight]?.isEnabled = hasSplit
     }
     
     // MARK: - Private

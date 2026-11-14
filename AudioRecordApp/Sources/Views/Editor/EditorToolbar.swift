@@ -4,6 +4,8 @@ import Cocoa
 enum EditorToolType: String, CaseIterable {
     case trim = "裁剪"
     case split = "切分"
+    case deleteSplitLeft = "删除切割左侧"
+    case deleteSplitRight = "删除切割右侧"
     case silenceTrim = "静音裁剪"
     case normalize = "标准化"
     case fade = "淡入淡出"
@@ -13,6 +15,9 @@ enum EditorToolType: String, CaseIterable {
         switch self {
         case .trim: return "scissors"
         case .split: return "rectangle.split.2x1"
+        // UI-024: 剪映分割组合——删左/删右用键盘删除键语义（⌫ 向左删 / ⌦ 向右删）
+        case .deleteSplitLeft: return "delete.left"
+        case .deleteSplitRight: return "delete.forward"
         case .silenceTrim: return "waveform.badge.minus"
         case .normalize: return "chart.bar.fill"
         case .fade: return "speaker.wave.2"
