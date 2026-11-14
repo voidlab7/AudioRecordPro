@@ -34,6 +34,7 @@ echo "🔧 [3/5] 编译 Swift 源码..."
 swiftc \
   -sdk "$(xcrun --show-sdk-path --sdk macosx)" \
   -target "$(uname -m)-apple-macosx13.0" \
+  -file-prefix-map "$ROOT_DIR=." \
   -framework Cocoa \
   -framework AVFoundation \
   -framework CoreAudio \
@@ -46,6 +47,32 @@ swiftc \
   -o "$MACOS_DIR/$APP_NAME" \
   $SDK_SOURCES \
   $APP_SOURCES
+
+echo "✂️  [3.5/5] 剥离调试符号与本地符号（strip）..."
+# 隐私与体积：发布二进制不携带 DWARF 调试信息/本地符号（strings 可见本机源码绝对路径）。
+# 顺序铁律：必须发生在 codesign 之前——strip 改字节，签后再 strip 签名即失效。
+if [ -f "$MACOS_DIR/$APP_NAME" ]; then
+  ORIG_SIZE=$(stat -f %z "$MACOS_DIR/$APP_NAME")
+  xcrun strip -S -x "$MACOS_DIR/$APP_NAME"
+  NEW_SIZE=$(stat -f %z "$MACOS_DIR/$APP_NAME")
+  echo "   ✅ 已 strip：${ORIG_SIZE} → ${NEW_SIZE} 字节（未来加 -g 时需配套 dsymutil 出 dSYM 再 strip）"
+fi
+
+echo "🧹 [3.6/5] 抹除二进制内嵌的本机绝对路径（同长替换）..."
+# 背景：DispatchQueue.sync 等 SDK overlay 的默认参数（file: StaticString = #file）会在
+# 调用点内嵌调用文件的绝对路径，-file-prefix-map 对这类字面量不生效（已实测）。
+# 做法：strip 后、签名前，把 <工程根目录> 前缀做等长替换 → Mach-O 偏移不变、签名不受影响。
+python3 - "$MACOS_DIR/$APP_NAME" "$ROOT_DIR" <<'PYEOF'
+import sys
+path, root = sys.argv[1], sys.argv[2]
+prefix = root.encode()
+data = bytearray(open(path, 'rb').read())
+n = data.count(prefix)
+if n:
+    filler = b"/build" + b"." * (len(prefix) - 6)
+    open(path, 'wb').write(bytes(data).replace(prefix, filler))
+print(f"   已抹除 {n} 处内嵌路径")
+PYEOF
 
 echo "📋 [4/5] 复制资源..."
 # 复制 Info.plist

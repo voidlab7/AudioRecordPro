@@ -42,7 +42,7 @@ a{color:inherit;text-decoration:none}
 .mono{font-family:var(--mono)}
 
 /* ---------- 顶栏 ---------- */
-.topnav{display:flex;align-items:baseline;gap:12px;margin-bottom:34px;flex-wrap:wrap}
+
 .brand{font-size:19px;font-weight:800;letter-spacing:-.03em}
 .brand b{color:var(--accent)}
 .brand-sub{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--faint)}
@@ -273,7 +273,7 @@ h1 .a{color:var(--accent)}
 /* ---------- 手机 ---------- */
 @media (max-width:760px){
   body{padding:24px 16px 56px}
-  .topnav{margin-bottom:26px}
+
   .links{margin-left:0;width:100%;margin-top:6px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .sec{margin-top:60px}
@@ -296,21 +296,107 @@ h1 .a{color:var(--accent)}
   .reveal{opacity:1;transform:none}
   .ecg svg.live{clip-path:none}
 }
+
+/* ── microlab shared sidebar（全站统一左栏） ── */
+:root{--msbw:208px}
+body.msb-on{padding-left:208px}
+.msb{position:fixed;top:0;left:0;bottom:0;width:208px;background:#fafaf8;border-right:2px solid #d9d9d4;display:flex;flex-direction:column;padding:22px 14px 18px;z-index:900;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace}
+.msb,.msb *{box-sizing:border-box}
+.msb-brand{font-weight:800;font-size:20px;letter-spacing:-.02em;color:#111;margin:0 10px 24px;text-decoration:none;font-family:-apple-system,"PingFang SC",sans-serif}
+.msb-brand b{color:#e5412d}
+.msb-hd{font-size:12.5px;letter-spacing:.08em;color:#4a4a46;background:none;border:none;cursor:pointer;display:flex;align-items:center;width:100%;padding:8px 10px;border-radius:999px;text-align:left}
+.msb-hd b{color:#e5412d;margin-right:9px}
+.msb-hd .chev{margin-left:auto;font-size:10px;transition:transform .25s}
+.msb.open .msb-hd{color:#111;font-weight:700}
+.msb.open .msb-hd .chev{transform:rotate(180deg)}
+.msb-bd{display:flex;flex-direction:column;gap:2px;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s,opacity .25s}
+.msb.open .msb-bd{max-height:340px;opacity:1}
+.msb a{font-size:12.5px;letter-spacing:.06em;color:#4a4a46;text-decoration:none;padding:8px 10px;border-radius:999px}
+.msb a b{color:#e5412d;font-weight:700;margin-right:9px}
+.msb a:hover{background:#f1f0ea;color:#111}
+.msb a.on{background:#f1f0ea;color:#111;font-weight:700}
+.msb-bd a{padding-left:26px}
+.msb-ext{margin-top:auto;padding-top:16px;border-top:1.5px solid #d9d9d4;display:flex;flex-direction:column;gap:2px}
+.msb-ext .g{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#8a8a84;margin:2px 10px 8px}
+.msb-date{margin:14px 10px 0;font-size:10px;letter-spacing:.14em;color:#8a8a84;text-transform:uppercase}
+.mfab,.msh,.msh-bk{display:none}
+@media(max-width:900px){
+body.msb-on{padding-left:0;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.msb{display:none}
+.mfab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:990;background:#111;color:#fafaf8;border:none;border-radius:999px;padding:14px 28px;font-size:13px;letter-spacing:.12em;box-shadow:0 8px 28px rgba(0,0,0,.2);cursor:pointer;align-items:center}
+.mfab b{color:#e5412d;margin-right:10px}
+.msh{display:block;position:fixed;left:0;right:0;bottom:0;z-index:996;background:#fafaf8;border-top:2px solid #d9d9d4;border-radius:24px 24px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;transform:translateY(105%);transition:transform .28s}
+body.msh-open .msh{transform:none}
+.msh-bk{display:none;position:fixed;inset:0;z-index:995;background:rgba(20,20,18,.34)}
+body.msh-open .msh-bk{display:block}
+.msh .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.msh .hd span{font-size:11px;letter-spacing:.14em;color:#8a8a84;text-transform:uppercase}
+.msh .x{background:none;border:1.5px solid #d9d9d4;border-radius:999px;width:34px;height:34px;color:#4a4a46;cursor:pointer}
+.msh a{display:flex;align-items:baseline;gap:14px;font-size:15px;color:#4a4a46;text-decoration:none;padding:13px 12px;border-radius:16px}
+.msh a b{color:#e5412d}
+.msh a.on{background:#f1f0ea;color:#111;font-weight:700}
+}
 </style>
 </head>
-<body>
+<body class="msb-on">
+<aside class="msb" id="msb" data-cur="/jarvis/loop">
+  <a class="msb-brand" href="/">Microlab<b>.</b></a>
+  <button class="msb-hd" id="msbHd"><b>≡</b>架构概要介绍<span class="chev">▾</span></button>
+  <div class="msb-bd">
+    <a href="/#system"><b>01</b>系统</a>
+    <a href="/#arch"><b>02</b>架构</a>
+    <a href="/#team"><b>03</b>团队</a>
+    <a href="/#products"><b>04</b>产品</a>
+    <a href="/#content"><b>05</b>内容</a>
+    <a href="/#contact"><b>06</b>联系</a>
+  </div>
+  <div class="msb-ext">
+    <span class="g">子页面 · Routes</span>
+    <a href="/ops/dashboard" data-r="/ops/dashboard"><b>OPS</b>运营看板</a>
+    <a href="/jarvis/" data-r="/jarvis/"><b>JVS</b>系统看板</a>
+    <a href="/jarvis/loop" data-r="/jarvis/loop"><b>LOOP</b>研发循环</a>
+    <a href="/jarvis/content" data-r="/jarvis/content"><b>LINK</b>内容链路</a>
+    <a href="/jarvis/watch" data-r="/jarvis/watch"><b>WATCH</b>信源监控</a>
+    <a href="/jarvis/microlab-stats" data-r="/jarvis/microlab-stats"><b>STATS</b>官网统计</a>
+    <a href="/jarvis/weekly" data-r="/jarvis/weekly"><b>WKLY</b>周报</a>
+    <a href="/radar/" data-r="/radar/"><b>RADAR</b>痛点雷达</a>
+  </div>
+  <div class="msb-date">Shenzhen · Microlab</div>
+</aside>
+<button class="mfab" id="mfab"><b>≡</b>架构概要介绍</button>
+<div class="msh-bk" id="mshBk"></div>
+<nav class="msh" id="msh">
+  <div class="hd"><span>架构概要介绍 · Menu</span><button class="x" id="mshX">×</button></div>
+  <a href="/#system"><b>01</b>系统</a>
+  <a href="/#arch"><b>02</b>架构</a>
+  <a href="/#team"><b>03</b>团队</a>
+  <a href="/#products"><b>04</b>产品</a>
+  <a href="/#content"><b>05</b>内容</a>
+  <a href="/#contact"><b>06</b>联系</a>
+  <div style="margin-top:10px;border-top:1.5px solid #d9d9d4;padding-top:8px">
+  <a href="/ops/dashboard" data-r="/ops/dashboard"><b>OPS</b>运营看板</a>
+  <a href="/jarvis/" data-r="/jarvis/"><b>JVS</b>系统看板</a>
+  <a href="/jarvis/loop" data-r="/jarvis/loop"><b>LOOP</b>研发循环</a>
+  <a href="/jarvis/content" data-r="/jarvis/content"><b>LINK</b>内容链路</a>
+  <a href="/jarvis/watch" data-r="/jarvis/watch"><b>WATCH</b>信源监控</a>
+  <a href="/jarvis/microlab-stats" data-r="/jarvis/microlab-stats"><b>STATS</b>官网统计</a>
+  <a href="/jarvis/weekly" data-r="/jarvis/weekly"><b>WKLY</b>周报</a>
+  <a href="/radar/" data-r="/radar/"><b>RADAR</b>痛点雷达</a>
+  </div>
+</nav>
+<script>(function(){
+var sb=document.getElementById('msb');
+var cur=sb.getAttribute('data-cur');
+document.querySelectorAll('.msb-ext a,.msh .rt a').forEach(function(a){if(a.getAttribute('data-r')===cur)a.classList.add('on');});
+document.getElementById('msbHd').addEventListener('click',function(){sb.classList.toggle('open');});
+function close(){document.body.classList.remove('msh-open');}
+document.getElementById('mfab').addEventListener('click',function(){document.body.classList.toggle('msh-open');});
+document.getElementById('mshBk').addEventListener('click',close);
+document.getElementById('mshX').addEventListener('click',close);
+document.querySelectorAll('.msh a[href^="/#"]').forEach(function(a){a.addEventListener('click',close);});
+})();</script>
 
-<header class="topnav">
-  <a class="brand" href="/">Microlab<b>.</b></a>
-  <span class="brand-sub">LOOP · 研发循环</span>
-  <nav class="links">
-    <a href="/">← 主页</a>
-    <a href="/jarvis/">系统看板</a>
-    <a href="/jarvis/loop" class="on">研发循环</a>
-    <a href="/jarvis/content">内容链路</a>
-    <a href="/jarvis/weekly/">周报</a>
-  </nav>
-</header>
+
 
 <!-- ================= HERO ================= -->
 <section>

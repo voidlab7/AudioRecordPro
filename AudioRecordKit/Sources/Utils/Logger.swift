@@ -105,7 +105,7 @@ class Logger {
     
     
     /// 记录日志
-    func log(_ level: LogLevel, _ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func log(_ level: LogLevel, _ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         let fileName = URL(fileURLWithPath: file).lastPathComponent
         let timestamp = DateFormatter.logTimestamp.string(from: Date())
         let logMessage = "[\(timestamp)] \(level.emoji) [\(level.rawValue)] [\(fileName):\(line)] \(function): \(message)"
@@ -171,23 +171,23 @@ class Logger {
 
 // MARK: - 便捷方法
 extension Logger {
-    func debug(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func debug(_ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         log(.debug, message, file: file, function: function, line: line)
     }
     
-    func info(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func info(_ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         log(.info, message, file: file, function: function, line: line)
     }
     
-    func warning(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func warning(_ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         log(.warning, message, file: file, function: function, line: line)
     }
     
-    func error(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func error(_ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         log(.error, message, file: file, function: function, line: line)
     }
     
-    func fatal(_ message: String, file: String = #file, function: String = #function, line: Int = #line) {
+    func fatal(_ message: String, file: String = #fileID, function: String = #function, line: Int = #line) {
         log(.fatal, message, file: file, function: function, line: line)
     }
 }
