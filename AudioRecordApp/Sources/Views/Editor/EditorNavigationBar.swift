@@ -10,25 +10,23 @@ protocol EditorNavigationBarDelegate: AnyObject {
 }
 
 // MARK: - EditorNavigationBar
-/// 编辑器导航栏 — UI-026 剪映风重构：
+/// 编辑器导航栏 — UI-024 全量对齐 ardot 设计稿（2026-11-15）：
 /// 无边框线性图标（常态无底色、hover 才出底色）、按功能分组、组间分隔线；激活工具=青绿着色
-/// 左侧: ◀返回 | ↩撤销 ↪重做 | ✂裁剪 ⫿切分 🗑删除 | 🔇静音裁剪 📊标准化 🔊淡入淡出
+/// 布局: ↩ ↪ | C|Ɔ切分 ⋮[删左 ]⋮删右 | 音波⊘静音 🗑删除
+/// （返回键按稿移除；裁剪/标准化/淡入淡出不在稿中，功能代码保留、工具栏不显示）
 class EditorNavigationBar: NSView {
 
     // MARK: - UI Components
-    private let backButton = IndustrialCompactIconButton(symbol: "◀")
-    private let separatorView1 = NSView()
     private let undoButton = IndustrialCompactIconButton(symbol: "↩")
     private let redoButton = IndustrialCompactIconButton(symbol: "↪")
     private let separatorView2 = NSView()
-    private let separatorView3 = NSView()
     private var toolButtons: [EditorToolType: IndustrialCompactIconButton] = [:]
     private let bottomSeparator = CALayer()
 
-    /// UI-026: 工具按功能分组（组间分隔线）——时间轴结构操作 | 音频效果操作
+    /// UI-024: 按设计稿分两组——切割组合 | 静音裁剪+删除
     private let toolGroups: [[EditorToolType]] = [
-        [.trim, .split, .delete],
-        [.silenceTrim, .normalize, .fade],
+        [.split, .deleteSplitLeft, .deleteSplitRight],
+        [.silenceTrim, .delete],
     ]
     
     // MARK: - Properties
@@ -59,45 +57,37 @@ class EditorNavigationBar: NSView {
     }
     
     private func setupButtons() {
-        // 返回
-        backButton.translatesAutoresizingMaskIntoConstraints = false
-        backButton.onClick = { [weak self] in
-            guard let self else { return }
-            self.delegate?.editorNavigationBarDidTapBack(self)
-        }
-        addSubview(backButton)
-        
-        // 分隔线 1
-        setupSeparator(separatorView1)
-        
-        // 撤销/重做
+        // 撤销/重做（UI-024: ard ot 设计稿原始帧图标，裸图标无常态底块）
         undoButton.translatesAutoresizingMaskIntoConstraints = false
         undoButton.isEnabled = false
+        undoButton.hasRestingBackground = false
+        if let img = Self.templateImage(named: "icon-undo") { undoButton.setImage(img) }
         undoButton.onClick = { [weak self] in
             guard let self else { return }
             self.delegate?.editorNavigationBarDidTapUndo(self)
         }
         addSubview(undoButton)
-        
+
         redoButton.translatesAutoresizingMaskIntoConstraints = false
         redoButton.isEnabled = false
+        redoButton.hasRestingBackground = false
+        if let img = Self.templateImage(named: "icon-redo") { redoButton.setImage(img) }
         redoButton.onClick = { [weak self] in
             guard let self else { return }
             self.delegate?.editorNavigationBarDidTapRedo(self)
         }
         addSubview(redoButton)
-        
-        // 分隔线 2
-        setupSeparator(separatorView2)
 
-        // UI-026: 分隔线 3（工具组间）
-        setupSeparator(separatorView3)
+        // 分隔线 2（撤销/重做组与工具组之间）
+        setupSeparator(separatorView2)
         
-        // 编辑工具图标（UI-026 剪映风：无边框线性图标、按功能分组；切分/删除为 UI-028 并入）
-        for tool in EditorToolType.allCases {
+        // 编辑工具图标（UI-024: 只创建设计稿内的工具；裁剪/标准化/淡入淡出功能代码保留但工具栏不显示）
+        for tool in toolGroups.flatMap({ $0 }) {
             let button = IndustrialCompactIconButton(symbol: "")
             button.hasRestingBackground = false
-            if let image = NSImage(systemSymbolName: tool.iconName, accessibilityDescription: tool.rawValue.localized) {
+            if let custom = Self.designIcon(for: tool) {
+                button.setImage(custom)
+            } else if let image = NSImage(systemSymbolName: tool.iconName, accessibilityDescription: tool.rawValue.localized) {
                 let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
                 button.setImage(image.withSymbolConfiguration(config))
             }
@@ -113,26 +103,20 @@ class EditorNavigationBar: NSView {
         }
     }
     
-    private func setupSeparator(_ sep: NSView) {
+    @discardableResult
+    private func setupSeparator(_ sep: NSView = NSView()) -> NSView {
         sep.wantsLayer = true
         // UI-044: 组间分隔线对齐设计稿（较亮灰）
         sep.layer?.backgroundColor = IndustrialColors.editorDividerStrong.cgColor
         sep.translatesAutoresizingMaskIntoConstraints = false
         addSubview(sep)
+        return sep
     }
     
     private func setupConstraints() {
-        // 左侧组: ◀ | ↩ ↪ | 组1(裁剪 切分 删除) | 组2(静音裁剪 标准化 淡入淡出)
+        // 设计稿布局（2026-11-15）: ↩ ↪ | 切分 删左 删右 | 静音裁剪 删除
         var all: [NSLayoutConstraint] = [
-            backButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            backButton.centerYAnchor.constraint(equalTo: centerYAnchor),
-
-            separatorView1.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 6),
-            separatorView1.centerYAnchor.constraint(equalTo: centerYAnchor),
-            separatorView1.widthAnchor.constraint(equalToConstant: 1),
-            separatorView1.heightAnchor.constraint(equalToConstant: 18),
-
-            undoButton.leadingAnchor.constraint(equalTo: separatorView1.trailingAnchor, constant: 6),
+            undoButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             undoButton.centerYAnchor.constraint(equalTo: centerYAnchor),
 
             redoButton.leadingAnchor.constraint(equalTo: undoButton.trailingAnchor, constant: 2),
@@ -144,21 +128,25 @@ class EditorNavigationBar: NSView {
             separatorView2.heightAnchor.constraint(equalToConstant: 18),
         ]
 
-        // UI-026: 工具按功能分组布局，组间用分隔线 3
+        // UI-026: 工具按功能分组布局；UI-024: 组数动态（3 组 2 线），分隔线按需创建
         var prevView: NSView = separatorView2
+        var isAfterSeparator = true
         for (groupIndex, group) in toolGroups.enumerated() {
             for tool in group {
                 guard let button = toolButtons[tool] else { continue }
-                all.append(button.leadingAnchor.constraint(equalTo: prevView.trailingAnchor, constant: prevView === separatorView2 || prevView === separatorView3 ? 6 : 2))
+                all.append(button.leadingAnchor.constraint(equalTo: prevView.trailingAnchor, constant: isAfterSeparator ? 6 : 2))
                 all.append(button.centerYAnchor.constraint(equalTo: centerYAnchor))
                 prevView = button
+                isAfterSeparator = false
             }
             if groupIndex < toolGroups.count - 1 {
-                all.append(separatorView3.leadingAnchor.constraint(equalTo: prevView.trailingAnchor, constant: 6))
-                all.append(separatorView3.centerYAnchor.constraint(equalTo: centerYAnchor))
-                all.append(separatorView3.widthAnchor.constraint(equalToConstant: 1))
-                all.append(separatorView3.heightAnchor.constraint(equalToConstant: 18))
-                prevView = separatorView3
+                let sep = setupSeparator()
+                all.append(sep.leadingAnchor.constraint(equalTo: prevView.trailingAnchor, constant: 6))
+                all.append(sep.centerYAnchor.constraint(equalTo: centerYAnchor))
+                all.append(sep.widthAnchor.constraint(equalToConstant: 1))
+                all.append(sep.heightAnchor.constraint(equalToConstant: 18))
+                prevView = sep
+                isAfterSeparator = true
             }
         }
         NSLayoutConstraint.activate(all)
@@ -191,15 +179,46 @@ class EditorNavigationBar: NSView {
     func setToolEnabled(_ tool: EditorToolType, enabled: Bool) {
         toolButtons[tool]?.isEnabled = enabled
     }
-    
+
     func setAllToolsEnabled(_ enabled: Bool) {
         for button in toolButtons.values {
             button.isEnabled = enabled
         }
     }
+
+    /// UI-024: 切割点快捷删除可用性——无切分点时「删左/删右」置灰
+    func updateSplitDeleteState(hasSplit: Bool) {
+        toolButtons[.deleteSplitLeft]?.isEnabled = hasSplit
+        toolButtons[.deleteSplitRight]?.isEnabled = hasSplit
+    }
     
+    /// UI-024: 工具图标按 ardot 设计稿对齐。
+    /// 图标全部来自设计稿矢量（编辑工具栏.svg）：Chrome 4x 渲染 → 按亮像素切图 → 72×72 模板 PNG
+    /// （Resources/Assets/icon-*.png，白色+alpha，isTemplate 随 tint/hover/禁用态着色）
+    /// 七枚：undo / redo / split `][` / deletesplitleft `⋮[` / deletesplitright `]⋮` / silencetrim 音波⊘ / delete 🗑
+    private static func designIcon(for tool: EditorToolType) -> NSImage? {
+        switch tool {
+        case .split: return templateImage(named: "icon-split")
+        case .deleteSplitLeft: return templateImage(named: "icon-deletesplitleft")
+        case .deleteSplitRight: return templateImage(named: "icon-deletesplitright")
+        case .silenceTrim: return templateImage(named: "icon-silencetrim")
+        case .delete: return templateImage(named: "icon-delete")
+        case .trim: return templateImage(named: "icon-trim")
+        case .normalize: return templateImage(named: "icon-normalize")
+        case .fade:
+            return nil
+        }
+    }
+
+    /// 加载 bundle 内模板 PNG（缺失返回 nil，调用方回退 SF Symbol）
+    private static func templateImage(named name: String) -> NSImage? {
+        guard let img = NSImage(named: name) else { return nil }
+        img.isTemplate = true
+        return img
+    }
+
     // MARK: - Private
-    
+
     private func selectTool(_ tool: EditorToolType) {
         // UI-026: 选中态=青绿着色（无边框语义）；再点同工具取消激活
         let wasActive = (selectedTool == tool)

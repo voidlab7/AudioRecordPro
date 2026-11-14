@@ -235,3 +235,36 @@
 > **实现（5 文件 +135/−20）**：TabBarHitRouteView 死区点击路由（R1）；FileList.load/scan 补 disk/skipped 口径 + enterEditor 静默早退留痕 enter_editor_denied/noop（R1）；FILE Tab 切入即选中（上次选中??首个）并交外层 enterEditor（R2）；Tab 内容常驻挂载+isHidden 翻转（滚动位置保留）、行选中高亮原地更新（行携 file 字段）、裸 hideEditor→exitEditor 正规退出+isInEditorMode 复核（R3）。
 > 验收：2026-11-10 老板实机「验收通过」（R3 构建会话 C5953444：切入秒出、来回切正确、行点击瞬时）；master `2495de0` = merge loop/FIX-023（R1 1032035/R2 24da5ac/R3 cd76152）；SDK 148/148（worktree 态）；lite 未跑（独占资源让路，老板实机验收替代，非阻塞项）。
 > 证据：docs/证据/2026-11-09-FIX023-定谳与交付结论.md；UXEvents 9D561945/C5953444 现存容器。
+
+---
+
+## UI-024 切割点快捷删除：一键删切割左边 / 删切割右边（剪映分割组合） | P2 | S | done ✅ 2026-11-15 老板交付验收
+
+> **验收**：2026-11-15 老板「可以的 欧克，可以验收通过了」；master = merge loop/UI-024。
+> **范围演进（2026-11-09 老板定）**：原单为 L 档「clip 级编辑迁移」（多段各自选中/拖动/独立裁剪，调研先行）。老板缩范围为 S 档基础能力：「当前版本只支持切割，然后删除切割左边的，或者删除切割右边的。类似这种基础能力就行了。」原 L 档 clip 级迁移愿景退为 backlog 注记（多 clip 需求真实出现时另起单）。
+> 来源链：UI-023 交付降级回池（切分产出真两段 segments，但单 buffer 检视器无法分段操作）→ 本单给切分点配快捷删除。
+
+**做什么（已交付）**：
+1. 工具栏新增两枚动作：「删除切割点左侧」「删除切割点右侧」（图标=设计稿矢量真帧 ⋮[ / ]⋮）
+2. 语义：删左 = DeleteSelectionCommand([0, split))；删右 = DeleteSelectionCommand([split, duration))——复用 UI-022 现成命令（undo/redo、FEAT-007 草稿链天然继承），零模型迁移
+3. 可用性：无切分点两钮置灰；`handleSplit` 成功后点亮；删除后 splitPointTime 重置（切分线消失）；越界残线自愈清理
+4. 归一化联动：删除后波形随新 buffer 重算（UI-045 R2 链路天然支持）
+
+**交付三轮演进**：
+- R1（11-14）：功能落地 + harness/lite 硬验证；图标先 SF Symbol（⌫/⌦）
+- R2（11-15）：形态返工——ardot MCP 导出 9 枚设计帧；背景板根修（`IndustrialCompactIconButton.hasRestingBackground` 补 didSet，init 后设置不重绘的残留底板问题）；布局按稿重组（返回键移除，裁剪/标准化/淡入淡出工具栏退场、功能代码保留）
+- R3（11-15）：以老板提供的 `编辑工具栏.svg` 矢量为唯一真相，Chrome 4x 渲染切图 → 72×72 模板 PNG 七枚直出；纠正 ardot 云端 Split 帧为旧版（C|Ɔ）而设计稿真形为 `][` 的偏差；删左/删右弃手绘走真帧
+- R4（11-15）：图标放大——内容占比 74%→92%（老板「再大一点」）
+
+**最终工具栏形态**：`↩ ↪ | ][ ⋮[ ]⋮ | 音波⊘ 🗑`（无返回键；裁剪/标准化/淡入淡出不在稿中，工具栏不显示）
+
+**验收标准（全过）**：
+- [x] 切一刀 → 删左边：左侧消失、时长=原 total−split（harness 9 断言 + afinfo 0.500000s + lite 精确帧数）
+- [x] 删除后 undo/redo 全程可用，草稿恢复一致（lite draft_restored）
+- [x] 无切分点置灰（lite split_delete_guard no-op）
+- [x] build exit 0 / SDK 148/148 / lite 19 步全 PASS
+
+**已知语义（有意为之）**：undo 不恢复切分线（视图状态不进命令栈，与「undo 切分不摘线」既有行为对称）。
+
+**证据**：`docs/证据/2026-11-14-UI024-交付证据.md`；worktree loop/UI-024（R1 4634df6 / R2 922bf90 / R3 0e0c841 / R4 ad2cd95）。
+**关联**：UI-022（DeleteSelectionCommand）、UI-023（splitPointTime）、UI-047（手柄盾牌化·缩范围后独立单）、FEAT-007（草稿链）、UI-045 R2（归一化）。

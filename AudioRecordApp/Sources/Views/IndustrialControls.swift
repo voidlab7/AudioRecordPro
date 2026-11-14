@@ -155,7 +155,10 @@ final class IndustrialCompactIconButton: NSView {
     private var useImage = false
 
     // UI-026: 剪映风样式开关——false 时常态无边框无底色，hover 才出底色（默认 true 保持既有 Transport 面板观感）
-    var hasRestingBackground: Bool = true
+    // UI-024: 补 didSet——init 后再设置必须重绘，否则按钮残留 true 时的底色（backButton 灰底块根因）
+    var hasRestingBackground: Bool = true {
+        didSet { updateAppearance() }
+    }
     // UI-026: 激活着色（选中工具）——开态图标走 primary(#13BBA3)，替代旧边框选中语义
     var isTintColorActive: Bool = false {
         didSet { updateAppearance() }
