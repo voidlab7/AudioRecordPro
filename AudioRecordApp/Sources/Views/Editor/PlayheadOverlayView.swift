@@ -7,7 +7,7 @@ import Cocoa
 ///
 /// UI-030 剪映风格：
 /// - 白色细竖线从容器顶贯穿到容器底（UI-037：含轨道带上下留白区）
-/// - 圆角矩形手柄恒在顶部、骑在 ruler 行内（老板 10-27 强调：严禁画在底部）
+/// - 盾牌形手柄恒在顶部、骑在 ruler 行内（UI-047 老板 2026-11-15 点名要盾牌；老板 10-27 强调：严禁画在底部）
 /// - 播放头在 0:00 与末端时整体内收 clamp，手柄完整可见不越界
 /// UI-037: 纯显示层，hitTest 恒穿透——不拦截波形行（seek/选区/音量线拖拽）
 /// 与容器空白区（seek）的鼠标事件。
@@ -82,16 +82,22 @@ class PlayheadOverlayView: NSView {
         return headerWidth + ratio * timeWidth
     }
 
-    // MARK: - Drawing (UI-030 剪映风格 · UI-045 手柄对齐 mockup 3:303)
+    // MARK: - Drawing (UI-030 剪映风格 · UI-047 盾牌形手柄)
 
-    /// 手柄宽（mockup 8 ×1.111 → 9）
+    /// 手柄总宽（mockup 8 ×1.111 → 9）
     private static let handleW: CGFloat = 9
-    /// 手柄高（mockup 12.5 ×1.111 → 14）
+    /// 手柄总高（方形段 + 三角尖；沿用 mockup 12.5 ×1.111 → 14）
     private static let handleH: CGFloat = 14
     /// 手柄顶部距容器顶（mockup y=1）
     private static let handleTopGap: CGFloat = 1
-    /// 圆角半径
-    private static let handleRadius: CGFloat = 3
+    /// 方形段高（顶边 → 三角底边）
+    private static let handleSquareH: CGFloat = 10
+    /// 三角尖高（三角底边 → 尖端，尖端接竖线）
+    private static let handleTipH: CGFloat = 4
+    /// 三角半底宽（< 半宽，形成上宽下收的盾牌轮廓）
+    private static let handleTipHalfW: CGFloat = 3
+    /// 顶部圆角半径
+    private static let handleRadius: CGFloat = 2
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
@@ -108,22 +114,37 @@ class PlayheadOverlayView: NSView {
         let drawX = min(max(x, headerWidth + halfHandle), bounds.width - halfHandle)
 
         let rectTop = topY - Self.handleTopGap                 // 手柄顶（贴容器顶内侧 1px）
-        let rectBottom = rectTop - Self.handleH                // 手柄底
+        let sqBottom = rectTop - Self.handleSquareH            // 方形段底边（= 三角底边）
+        let tipY = sqBottom - Self.handleTipH                  // 三角尖端（竖线衔接点）
 
-        // 1) 白色细竖线 — 从手柄底边中点贯穿到容器底部
+        // 1) 白色细竖线 — 从盾牌尖端贯穿到容器底部（尖端与竖线同轴衔接，不断裂）
         let line = NSBezierPath()
         line.lineWidth = 1.25
         line.move(to: NSPoint(x: drawX, y: 0))
-        line.line(to: NSPoint(x: drawX, y: rectBottom))
+        line.line(to: NSPoint(x: drawX, y: tipY))
         IndustrialColors.textPrimary.withAlphaComponent(0.92).setStroke()
         line.stroke()
 
-        // 2) 手柄 — 骑在 ruler 行：实心圆角矩形（mockup 3:303 fills 白 0.95，无描边）
-        let rect = NSRect(x: drawX - halfHandle,
-                          y: rectBottom,
-                          width: Self.handleW,
-                          height: Self.handleH)
-        let handle = NSBezierPath(roundedRect: rect, xRadius: Self.handleRadius, yRadius: Self.handleRadius)
+        // 2) 盾牌手柄（UI-047）— 骑在 ruler 行：上宽圆角方 + 底边中央下凸小三角，实心白 0.95
+        let halfW = halfHandle
+        let tipHalf = Self.handleTipHalfW
+        let r = Self.handleRadius
+        let handle = NSBezierPath()
+        handle.lineJoinStyle = .round
+        // 顶边 → 右上圆角（y-up：90°→0° 顺时针）→ 右缘直下 → 三角右底 → 尖端 → 三角左底 → 左缘 → 左上圆角（180°→90°）→ close
+        handle.move(to: NSPoint(x: drawX - halfW + r, y: rectTop))
+        handle.line(to: NSPoint(x: drawX + halfW - r, y: rectTop))
+        handle.appendArc(withCenter: NSPoint(x: drawX + halfW - r, y: rectTop - r),
+                         radius: r, startAngle: 90, endAngle: 0, clockwise: true)
+        handle.line(to: NSPoint(x: drawX + halfW, y: sqBottom))
+        handle.line(to: NSPoint(x: drawX + tipHalf, y: sqBottom))
+        handle.line(to: NSPoint(x: drawX, y: tipY))
+        handle.line(to: NSPoint(x: drawX - tipHalf, y: sqBottom))
+        handle.line(to: NSPoint(x: drawX - halfW, y: sqBottom))
+        handle.line(to: NSPoint(x: drawX - halfW, y: rectTop - r))
+        handle.appendArc(withCenter: NSPoint(x: drawX - halfW + r, y: rectTop - r),
+                         radius: r, startAngle: 180, endAngle: 90, clockwise: true)
+        handle.close()
         IndustrialColors.textPrimary.withAlphaComponent(0.95).setFill()
         handle.fill()
     }
