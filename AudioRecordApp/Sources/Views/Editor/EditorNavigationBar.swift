@@ -193,70 +193,26 @@ class EditorNavigationBar: NSView {
     }
     
     /// UI-024: 工具图标按 ardot 设计稿对齐。
-    /// 原始帧模板 PNG（@3x 去黑底，Resources/Assets/icon-*.png）：
-    ///   split=icon-split（C|Ɔ） trim=icon-trim normalize=icon-normalize delete=icon-delete
-    /// silenceTrim 按稿为「音波⊘」→ 走 SF Symbol（waveform.badge.minus 同形）
-    /// 删左/删右无帧，按老板截图自绘：⋮[（左虚点列+左括号）/ ]⋮（镜像）——虚=被删半边，[=保留段
+    /// 图标全部来自设计稿矢量（编辑工具栏.svg）：Chrome 4x 渲染 → 按亮像素切图 → 72×72 模板 PNG
+    /// （Resources/Assets/icon-*.png，白色+alpha，isTemplate 随 tint/hover/禁用态着色）
+    /// 七枚：undo / redo / split `][` / deletesplitleft `⋮[` / deletesplitright `]⋮` / silencetrim 音波⊘ / delete 🗑
     private static func designIcon(for tool: EditorToolType) -> NSImage? {
         switch tool {
         case .split: return templateImage(named: "icon-split")
+        case .deleteSplitLeft: return templateImage(named: "icon-deletesplitleft")
+        case .deleteSplitRight: return templateImage(named: "icon-deletesplitright")
+        case .silenceTrim: return templateImage(named: "icon-silencetrim")
+        case .delete: return templateImage(named: "icon-delete")
         case .trim: return templateImage(named: "icon-trim")
         case .normalize: return templateImage(named: "icon-normalize")
-        case .delete: return templateImage(named: "icon-delete")
-        case .deleteSplitLeft, .deleteSplitRight:
-            return drawSplitSideIcon(isLeft: tool == .deleteSplitLeft)
-        case .silenceTrim, .fade:
-            return nil  // 音波⊘/淡入淡出走 SF Symbol
+        case .fade:
+            return nil
         }
     }
 
     /// 加载 bundle 内模板 PNG（缺失返回 nil，调用方回退 SF Symbol）
     private static func templateImage(named name: String) -> NSImage? {
         guard let img = NSImage(named: name) else { return nil }
-        img.isTemplate = true
-        return img
-    }
-
-    /// 删左/删右自绘：删左 = ⋮[（虚点列+左括号）；删右 = ]⋮（镜像）。
-    /// 方括号直角连接（与 icon-split 的 C 形同语言），线宽 1.4 圆头。
-    private static func drawSplitSideIcon(isLeft: Bool) -> NSImage? {
-        let img = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { _ in
-            let ink = NSColor.black
-            let lw: CGFloat = 1.4
-            let midY: CGFloat = 8
-            let halfH: CGFloat = 4.8
-            let arm: CGFloat = 2.8
-
-            func dots(_ x: CGFloat) {
-                ink.setFill()
-                for dy: CGFloat in [-4.2, 0, 4.2] {
-                    let r: CGFloat = 0.85
-                    NSBezierPath(ovalIn: NSRect(x: x - r, y: midY + dy - r, width: r * 2, height: r * 2)).fill()
-                }
-            }
-            // 方括号：竖线在 x，横臂向 opening 方向延伸（[=向右 / ]=向左）
-            func bracket(_ x: CGFloat, opening: Bool) {
-                let p = NSBezierPath()
-                p.lineWidth = lw
-                p.lineCapStyle = .round
-                let dir: CGFloat = opening ? 1 : -1
-                p.move(to: NSPoint(x: x + arm * dir, y: midY + halfH))
-                p.line(to: NSPoint(x: x, y: midY + halfH))
-                p.line(to: NSPoint(x: x, y: midY - halfH))
-                p.line(to: NSPoint(x: x + arm * dir, y: midY - halfH))
-                ink.setStroke()
-                p.stroke()
-            }
-
-            if isLeft {
-                dots(4.2)                     // 左半被删（虚）
-                bracket(8.6, opening: true)   // [ 保留右段
-            } else {
-                bracket(7.4, opening: false)  // ] 保留左段
-                dots(11.8)                    // 右半被删（虚）
-            }
-            return true
-        }
         img.isTemplate = true
         return img
     }
