@@ -19,7 +19,7 @@
 | FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；详见活跃单 |
 | UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | done ✅ | 2026-11-15 老板验收「验收通过，没有了」；master `e697227` = merge loop/UI-048（代码 6366551，2 文件 +4/−85）；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；独立复测（build/SDK/lite/merge-tree）全绿；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | FIX-024    | 编辑页轨道静音按钮纯装饰：点击切视觉（coral 斜杠喇叭+波形调暗）但播放照常出声 | P1 | 待需求审核 | 来源老板 2026-11-15 截图+口述「静音无效。播放的时候静音无效」；根因已代码级定格：`tracks[].isMuted` 全仓只写不读（TrackContainerView.swift:274-279 唯一写点），回放链 startPreview 只消费 clipGain；详见活跃单 |
-| UI-050     | 切割后选中段白框四边统一 8px（应为其余三边 2px + 分割侧 4px），老板验收期「选中框变粗了」 | P2 | ready-for-review | 老板 2026-11-16「是的，改」=需求审核通过；代码 `loop/UI-050` 534e34c（1 文件 +117/−9，含证据文档）：框 2px/分割侧 4px 手柄条/圆角 2/清 halfHandle never used；三关卡 build 0 / SDK 148:0 / lite PASS；视觉项留老板验收 |
+| UI-050     | 切割后选中段白框四边统一 8px（应为其余三边 2px + 分割侧 4px），老板验收期「选中框变粗了」 | P2 | done ✅ | 2026-11-16 老板「好的，这个验收通过」；master `81e19c1` = merge loop/UI-050（代码 534e34c，1 文件 +117/−9）；框 2px/分割侧 4px 手柄条/圆角 2/清 halfHandle warning；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | UI-049     | 编辑页音轨按新设计稿实现：波形距 clip 左右各 2px 内缩 + clip 背景无边框 + **切割后选中态整框 + 分割侧 4px 手柄条（顶圆角 2 + 3 握点）** + 配色对齐（波形 #50AEA5） | P2 | done ✅ | 2026-11-15 老板验收「样式验收通过，后续再调整」；master `394da09` = merge loop/UI-049（合并态 build 0 / SDK 148/148 / lite PASS）；四轮形态迭代全按老板逐条纠正收敛（背景无边框/波形 2px 留白/垂直不改/整框 2px+手柄 4px 顶圆角 2）；build 0 / SDK 148/148 / lite 19 步全 PASS；⚠️ 手柄拖拽行为未做（老板口子「后续再调整」）；正文迁归档 TODOS-done-2026-11.md；worktree 已清 |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | UI-047     | 播放头手柄盾牌化（范围收敛：工具栏 icon 已 OK、淡入淡出撤出本单） | P2 | done ✅ | 2026-11-15 老板交付验收（「OK 验收通过」，R2 实机确认）；master `82b493a` = merge loop/UI-047（合并态 build 0 / SDK 148/148 / lite PASS）（R1 adf616e / R2 ef48368）；R2 实机三修：像素对齐/三角底边=矩形宽（零台阶）/竖线上探防断开；⚠️ 推翻 UI-045/R19「手柄不改」判定；合并态 build 0 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 已清 |
@@ -198,51 +198,7 @@
 
 ---
 
-### UI-050 切割后选中段白框四边统一 8px（应为其余三边 2px + 分割侧 4px） | P2 | S | [ready-for-review]
-
-> 需求审核记录：**已审核**（2026-11-16 老板「是的，改」）。
-> 实现：`loop/UI-050` @ `534e34c`（worktree `.worktrees/UI-050`，master 未动）。
-> 来源：老板 2026-11-15 UI-048 交付验收时提问「但是是什么修改，导致选中框变粗了？」——验收期发现的观感回归，非 UI-048 引入。
-
-**归因（代码级实锤）**：
-1. **不是 UI-048**：本单只摘除 `drawSelectionHandles` / `drawTrimHandles` 两个彩色竖柄函数，选中段白框的绘制函数 `drawSplitSelectionAndHandle` **一行未动**（merge e697227 diff 可证）
-2. **来自 UI-049**（`9340a4f`，同日先验收的那单）：把旧「切分点 1.5px 白虚线（4,4 dash）+ clip 1px 常显描边」换成「选中段整框圆角白描边」
-3. **粗细对不上，差 4 倍**：
-   - 代码：`frame.lineWidth = Self.splitHandleWidth * 2`（`EditorWaveformView.swift:1407`），而 `static let splitHandleWidth: CGFloat = 4`（同文件 `:467`）→ **实际 8px，四边等宽**
-   - UI-049 自身记录口径（速览表备注 + 归档正文）：白框 **2px**、**仅分割侧手柄边 4px**（设计稿 72:43 实测左右 4px vs 顶底 2px）、**圆角统一 2**
-   - 即：设计要的是「顶/底/外侧 2px + 分割侧 4px」，实现给成了「四边 8px」
-4. 旁证：同函数 `let halfHandle = Self.splitHandleWidth / 2`（`:1389`）是死变量（构建 warning `halfHandle never used`），注释写「// 4px，中心线骑段边界 → 内外各出 2px」——注释口径与 `*2` 的算法自相矛盾，是笔误痕迹
-5. 观感放大器：UI-048 把白框旁边两根 4pt 彩线删掉后，8px 白框成为唯一强线条，主观更抢眼
-
-**做什么**：
-1. 框线宽拆两段：顶边/底边/外侧边 **2px**，分割侧竖边 **4px**（四边等宽 API 做不到，用两笔 path 或按设计稿路径填充）
-2. `r` 由 4 改 **2**（对齐「圆角统一 2」）
-3. 清掉 `halfHandle` 死变量（消掉构建 warning）
-4. 3 个 2×2 握点位置/尺寸不变
-
-**不做什么**：不改切分逻辑、手柄热区、拖拽行为（UI-049 遗留「手柄拖拽重切」仍不做）；不动波形 2px 留白与 clip 底色
-
-**边缘情况**：
-- 分割侧两段各占 2px（左段最右 2px + 右段最左 2px），4px 竖边居中骑线时需保证两段拼合无缝隙（UI-049 已做像素对齐 `splitX.rounded()`，勿回归）
-- lite 对框线宽无断言（视觉类），本单须附放大截图证据；可选：加画布像素采样断言
-
-**验收标准**：
-- [x] 构建 warning 消失（`halfHandle` 已转正为手柄条定位）✅
-- [x] `build-app.sh` exit 0；SDK 148/148；lite PASS ✅
-- [ ] 实机放大对照设计稿 72:43：顶/底/外侧 **2px**、分割侧 **4px**、圆角 **2**（留老板目验）
-- [ ] 分割点左右两段拼合零缝隙（留老板放大镜验收）
-
-**实现（1 文件 +117/−9）**：
-1. `frame.lineWidth`：`splitHandleWidth * 2`（=8px）→ **2**
-2. `r`：4 → **2**（对齐「圆角统一 2」）
-3. 新增分割侧手柄条：`4 × clipRect.height` 骑 `splitX` 填充
-4. 新增 `splitHandleBarPath(in:roundRight:radius:)`——靠段外一侧两角圆角 2、段内直角（贝塞尔 k=0.5523；本视图非 flipped，视觉右上=(maxX,maxY)）
-5. `halfHandle` 转正为手柄条定位（消除 `never used` warning）
-6. 握点改以 `splitX` 为轴（与 segRect 边界等价，语义更直白）
-
-**三关卡（2026-11-16）**：build exit 0（剩余 warning 全为预存：MicCaptureUnit/MicDeviceManager/AppleSpeechEngine/ControlPanelView/samplesPerColumn）/ SDK `Executed 148 tests, 0 failures`（`test_logs/sdk_test_UI050_20261116-001726.log`）/ lite `RESULT: PASS`（15 步 + UITest2 草稿恢复）
-
-**预估**：S ｜ **关联**：UI-049（引入方）、UI-048（观感放大器，已 done）、UI-045（轨道几何）｜ **证据**：`docs/证据/2026-11-16-UI050-交付证据.md`（worktree 内，随 merge 进 master）；产物已启动待目验 `.worktrees/UI-050/build/Loocap.app`（00:16 build）
+### UI-050 切割后选中段白框回设计稿（框 2px / 分割侧 4px / 圆角 2） | P2 | [done ✅ 2026-11-16 老板交付验收（「好的，这个验收通过」）→ 正文见 `docs/归档/TODOS-done-2026-11.md`]
 
 ---
 

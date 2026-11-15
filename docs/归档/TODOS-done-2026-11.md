@@ -340,3 +340,27 @@
 
 **证据**：`test_logs/sdk_test_UI048_recheck_*.log`、`test_logs/sdk_test_UI048_merged_*.log`；worktree loop/UI-048（6366551）。
 **关联**：UI-020（B 稿引入这两层）、UI-047（Fade 拖柄另撤）、FIX-019（选中描边已退役，本单延续减视觉噪音方向）、UI-049（白框口径来源）。
+
+## UI-050 切割后选中段白框回设计稿（框 2px / 分割侧 4px / 圆角 2） | P2 | S | done ✅ 2026-11-16 老板验收
+
+> **验收**：2026-11-16 老板「好的，这个验收通过」；master = merge loop/UI-050（81e19c1，代码 534e34c）。
+> 来源：老板 2026-11-15 UI-048 交付验收时提问「但是是什么修改，导致选中框变粗了？」；入池后 11-16「是的，改」=需求审核通过。
+
+**归因**：非 UI-048（只删两根彩色竖柄，选中框函数零改动）。UI-049（`9340a4f`）把切分点 1.5px 白虚线换成「选中段整框白描边」时写成 `frame.lineWidth = Self.splitHandleWidth * 2`，而 `splitHandleWidth = 4`（`:467`）→ **四边全 8px**（注释「4px」与常量自相矛盾）。
+
+**关键认知修正**：设计稿是**两笔**——`72:43` 选中段 stroke `#F2F2F4` **2px** 圆角框（圆角 2）+ `74:15` **4×76** `#F2F3F4` 独立手柄条（圆角 左上0/右上2/右下2/左下0）骑在分割点。「分割侧比其他三边厚一倍」是 2px 框 + 4px 条叠出来的，不是整框加粗。
+
+**实现（1 文件 +117/−9）**：
+1. `frame.lineWidth`：`splitHandleWidth * 2`（8px）→ **2**
+2. `r`：4 → **2**
+3. 新增手柄条：`4 × clipRect.height` 骑 `splitX` 填充
+4. 新增 `splitHandleBarPath(in:roundRight:radius:)`——靠段外一侧两角圆角 2、段内直角（贝塞尔 k=0.5523；非 flipped 视图视觉右上=(maxX,maxY)，选右段镜像）
+5. `halfHandle` 转正为手柄条定位（消除 `never used` warning）
+6. 握点改以 `splitX` 为轴（与 segRect 边界等价）
+
+未动：切分逻辑、手柄热区口径（`splitHandleWidth/2 + 2`）、`splitX.rounded()` 像素对齐、握点尺寸间距、波形 2px 留白、clip 底色。
+
+**三关卡**：worktree 态 build 0 / SDK 148:0 / lite PASS；**合并态回归**（merge 81e19c1 后）build exit 0 / SDK `Executed 148 tests, 0 failures` / lite `RESULT: PASS`（15 步 + UITest2 草稿恢复）。
+
+**证据**：`docs/证据/2026-11-16-UI050-交付证据.md`；`test_logs/sdk_test_UI050_*.log`、`test_logs/sdk_test_UI050_merged_*.log`。
+**关联**：UI-049（引入方）、UI-048（观感放大器，同日 done）、UI-045（轨道几何）。
