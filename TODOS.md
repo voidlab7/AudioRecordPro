@@ -193,7 +193,7 @@
 
 ---
 
-### UI-048 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄） | P3 | S | [todo（已审核）]
+### UI-048 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄） | P3 | S | [ready-for-review]
 
 > 需求审核记录：**已审核**（2026-11-15 入池当日，老板二次发同款图 + 口述「这个清理了，加入 todo」=确认清理）。
 > 来源：老板 2026-11-15 截图（波形区两组「红粗线 + 青绿粗线」并排）+ 口述「这个鼠标拖动的效果，有一个红色和绿色的线条，去掉吧，这个没啥用」。
@@ -219,12 +219,18 @@
 - lite 断言若引用拖柄几何需同步更新（`editorHandleWidth` / 抓手纹理无单测则无影响）
 
 **验收标准**（草案，需求审核后定稿）：
-- [ ] 选区存在时波形区不再出现红/青绿粗竖线（实机截图对照本单附图标点位置）
-- [ ] 选区外压暗遮罩仍正常；选区边界清晰可辨（靠遮罩分界）
-- [ ] 方案 A：边界拖拽仍能改选区范围；方案 B：不再触发
-- [ ] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS
+- [x] 选区存在时波形区不再出现红/青绿粗竖线（实机截图对照本单附图标点位置）✅ 代码级：两组绘制调用摘除 + 全仓 grep 零残留（E2）；视觉对照留交付验收
+- [x] 选区外压暗遮罩仍正常；选区边界清晰可辨（靠遮罩分界）✅ `drawSelectionOverlay` 调用零改动（E3 diff）
+- [x] 方案 A：边界拖拽仍能改选区范围；方案 B：不再触发 ✅ 热区 `editorHandleHitZone`（EditorWaveformView.swift:895/994）+ `resizeLeftRight` 光标（:999-1000）保留（E2）
+- [x] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS ✅ exit 0 / 148:0 / 16 项 PASS（E1/E3）
 
-**预估**：S（两函数摘除 + 光标/断言收尾）｜ **关联**：UI-020（B 稿引入这两层）、UI-047（Fade 拖柄另撤）、FIX-019（选中描边已退役，本单延续「减视觉噪音」方向）｜ **证据**：（开工后附）
+**预估**：S（两函数摘除 + 光标/断言收尾）｜ **关联**：UI-020（B 稿引入这两层）、UI-047（Fade 拖柄另撤）、FIX-019（选中描边已退役，本单延续「减视觉噪音」方向）｜ **证据**：见下（2026-11-15）
+
+**证据四样（2026-11-15 自验全绿，分支 `loop/UI-048` commit 6366551，2 文件 +4/−85）**：
+- **E1 构建摘要**：`bash build-app.sh` → exit 0，签名成功；警告仅 1 条预存（`halfHandle` 未使用，master:1463 已存在，UI-049 遗留非本单引入）
+- **E2 硬验证输出**：`grep -rn "editorHandle|editorTrimHandle|editorHandleWidth|drawSelectionHandles|drawTrimHandles" --include="*.swift"` → 零残留（唯一命中为 IndustrialDesignTokens.swift:191 摘除说明注释）；保留面：遮罩 `drawSelectionOverlay`、热区、光标均原位
+- **E3 回归结论**：`bash scripts/test_sdk.sh` → 148 tests / 0 failures（日志 `test_logs/sdk_test_20261115-172523.log`；适配层注释基线 89 为 2026-10-25 旧数，现为 148）；`bash scripts/test-ui-lite.sh` → 16 项全 PASS（RESULT: PASS，含 delete/undo/redo/draft/split/gain/seek 等）
+- **E4 验收清单**：上方四项全勾，证据编号 E1-E3 对应
 
 ---
 
