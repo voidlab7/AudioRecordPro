@@ -534,11 +534,15 @@ class EditorViewController {
         let splitOK = executeCommand(SplitAudioClipCommand(time: dur / 2))
         if splitOK {
             waveformView.splitPointTime = dur / 2
+            waveformView.selectedSegment = .left
             waveformView.needsDisplay = true
         }
         let framesAfterSplit = Int(audioBuffer?.frameLength ?? 0)
-        report("split", splitOK && waveformView.splitPointTime != nil && framesAfterSplit == n0,
-               ["ok": splitOK, "split_point": waveformView.splitPointTime ?? -1, "frames": framesAfterSplit])
+        // UI-049: 切分后默认选中左段（外侧 2px 白框 + 分割点 4px 拖拽手柄语义）
+        report("split", splitOK && waveformView.splitPointTime != nil && framesAfterSplit == n0
+               && waveformView.selectedSegment == .left,
+               ["ok": splitOK, "split_point": waveformView.splitPointTime ?? -1, "frames": framesAfterSplit,
+                "selected": waveformView.selectedSegment.map { $0 == .left ? "left" : "right" } ?? "none"])
 
         // 2) delete 中段 [25%, 75%] → 样本数按公式精确减少（±2 容差防 rounding 边缘）
         let del = DeleteSelectionCommand(startTime: dur * 0.25, endTime: dur * 0.75,
@@ -2028,6 +2032,7 @@ extension EditorViewController: EditorKeyboardHandler {
         guard executeCommand(cmd) else { return }
         hasUnsavedChanges = true
         waveformView.splitPointTime = time
+        waveformView.selectedSegment = .left  // UI-049: 新切出默认选中左段（外侧 2px 白框）
         waveformView.needsDisplay = true
         navigationBar.updateSplitDeleteState(hasSplit: true)  // UI-024: 有切分点才可删左/删右
         updateStatusBar()
