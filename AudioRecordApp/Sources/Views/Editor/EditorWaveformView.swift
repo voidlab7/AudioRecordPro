@@ -1379,6 +1379,40 @@ extension EditorWaveformView {
     /// - 竖条跨分割点：覆盖左段最右 2px + 右段最左 2px（两段留白正好占满，无缝隙）。
     /// - 3 个 2×2 握点（#222628）竖条内垂直居中，间距 4。
     /// - splitX 取整到像素，杜绝半像素抗锯齿缝（老板实机放大镜发现手柄与右段间「缺口」）。
+    /// UI-050: 手柄条路径——只有「靠段外一侧」的两个角圆角（设计稿 74:15 左上0/右上2/右下2/左下0）。
+    /// 本视图非 flipped（y 向上）：视觉右上 = (maxX, maxY)、视觉右下 = (maxX, minY)。
+    static func splitHandleBarPath(in rect: NSRect, roundRight: Bool, radius r: CGFloat) -> NSBezierPath {
+        let k: CGFloat = 0.5523   // 四分之一圆弧的贝塞尔控制点系数
+        let p = NSBezierPath()
+        if roundRight {
+            // 右侧两角圆（maxX 侧）
+            p.move(to: NSPoint(x: rect.minX, y: rect.minY))
+            p.line(to: NSPoint(x: rect.maxX - r, y: rect.minY))
+            p.curve(to: NSPoint(x: rect.maxX, y: rect.minY + r),
+                    controlPoint1: NSPoint(x: rect.maxX - r * k, y: rect.minY),
+                    controlPoint2: NSPoint(x: rect.maxX, y: rect.minY + r * k))
+            p.line(to: NSPoint(x: rect.maxX, y: rect.maxY - r))
+            p.curve(to: NSPoint(x: rect.maxX - r, y: rect.maxY),
+                    controlPoint1: NSPoint(x: rect.maxX, y: rect.maxY - r * k),
+                    controlPoint2: NSPoint(x: rect.maxX - r * k, y: rect.maxY))
+            p.line(to: NSPoint(x: rect.minX, y: rect.maxY))
+        } else {
+            // 左侧两角圆（minX 侧，选右段时镜像）
+            p.move(to: NSPoint(x: rect.maxX, y: rect.minY))
+            p.line(to: NSPoint(x: rect.minX + r, y: rect.minY))
+            p.curve(to: NSPoint(x: rect.minX, y: rect.minY + r),
+                    controlPoint1: NSPoint(x: rect.minX + r * k, y: rect.minY),
+                    controlPoint2: NSPoint(x: rect.minX, y: rect.minY + r * k))
+            p.line(to: NSPoint(x: rect.minX, y: rect.maxY - r))
+            p.curve(to: NSPoint(x: rect.minX + r, y: rect.maxY),
+                    controlPoint1: NSPoint(x: rect.minX, y: rect.maxY - r * k),
+                    controlPoint2: NSPoint(x: rect.minX + r * k, y: rect.maxY))
+            p.line(to: NSPoint(x: rect.maxX, y: rect.maxY))
+        }
+        p.close()
+        return p
+    }
+
     private func drawSplitSelectionAndHandle() {
         guard let splitTime = splitPointTime else { return }
         // 像素对齐：分割点落到整数像素（Retina 下 0.5px 步进），避免浮点绘制渗色露底
@@ -1386,12 +1420,15 @@ extension EditorWaveformView {
         guard splitX >= waveformRect.minX, splitX <= waveformRect.maxX else { return }
         let clipRect = waveformRect.insetBy(dx: 1, dy: 0)
 
-        let halfHandle = Self.splitHandleWidth / 2        // 2px
-        let r: CGFloat = 4                                 // 选中框圆角 4（设计稿 72:43 frame 圆角）
+        let halfHandle = Self.splitHandleWidth / 2        // 2px：4px 手柄条骑线内外各 2px
+        // UI-050: 圆角回到设计稿 2（UI-049 曾写 4，与「圆角统一 2」拍板不符）
+        let r: CGFloat = 2
 
-
-        // UI-049 R4（老板设计稿定稿）：被选中 = **整个圆角白框框起来**（四边，厚 4px 骑线内外各 2px，
-        // 圆角 4——设计稿渲染图实拍）；3 个 2×2 黑色握点骑在框的**分割侧边线**中央（框线兼作手柄）。
+        // UI-050（老板 2026-11-15「选中框变粗」定谳后的修正）：
+        // 设计稿其实是**两笔**——① 72:43 选中段 stroke #F2F2F4 2px 圆角框（圆角 2）
+        // ② 74:15 切割拖拽手柄 4×76 #F2F3F4（圆角 左上0/右上2/右下2/左下0）独立叠在分割点，
+        // 所以「分割侧比其他三边厚一倍」= 2px 框 + 4px 条，而不是整框 4px。
+        // UI-049 误写成 lineWidth = splitHandleWidth * 2 = **8px 四边**（注释「4px」与常量 4 自相矛盾）。
         if let seg = selectedSegment {
             let segRect: NSRect
             switch seg {
@@ -1403,17 +1440,24 @@ extension EditorWaveformView {
                                  width: max(0, clipRect.maxX - splitX), height: clipRect.height)
             }
             guard segRect.width > 4 else { return }
+
+            // ① 选中段 2px 白框（四边等宽，圆角 2）
             let frame = NSBezierPath(roundedRect: segRect, xRadius: r, yRadius: r)
-            frame.lineWidth = Self.splitHandleWidth * 2   // 4px，中心线骑段边界 → 内外各出 2px
+            frame.lineWidth = 2
             IndustrialColors.editorSplitHandle.setStroke()
             frame.stroke()
 
-            // 3 个 2×2 握点：骑在框的分割侧边线中央，垂直居中间距 4
-            let handleX = (seg == .left) ? segRect.maxX : segRect.minX
+            // ② 分割侧 4px 手柄条（骑 splitX，靠段外一侧两角圆角 2、段内一侧直角）
+            let barRect = NSRect(x: splitX - halfHandle, y: clipRect.minY,
+                                 width: Self.splitHandleWidth, height: clipRect.height)
+            IndustrialColors.editorSplitHandle.setFill()
+            Self.splitHandleBarPath(in: barRect, roundRight: seg == .left, radius: r).fill()
+
+            // ③ 3 个 2×2 握点：骑在手柄条中央，垂直居中间距 4
             IndustrialColors.editorSplitGripDot.setFill()
             let dotSize: CGFloat = 2
             for dy: CGFloat in [-4, 0, 4] {
-                let dot = NSBezierPath(ovalIn: NSRect(x: handleX - dotSize / 2,
+                let dot = NSBezierPath(ovalIn: NSRect(x: splitX - dotSize / 2,
                                                       y: clipRect.midY + dy - dotSize / 2,
                                                       width: dotSize, height: dotSize))
                 dot.fill()
