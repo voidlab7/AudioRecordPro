@@ -94,8 +94,8 @@ class PlayheadOverlayView: NSView {
     private static let handleSquareH: CGFloat = 10
     /// 三角尖高（三角底边 → 尖端，尖端接竖线）
     private static let handleTipH: CGFloat = 4
-    /// 三角半底宽（< 半宽，形成上宽下收的盾牌轮廓）
-    private static let handleTipHalfW: CGFloat = 3
+    /// 三角半底宽（= 半宽 4.5：三角底边与矩形底边等长，交界无台阶，整体收尖——老板 11-15 定）
+    private static let handleTipHalfW: CGFloat = 4.5
     /// 顶部圆角半径
     private static let handleRadius: CGFloat = 2
 
@@ -110,18 +110,21 @@ class PlayheadOverlayView: NSView {
         let topY = bounds.height
 
         // 0:00 / 末端不越界：手柄半宽内收 clamp，竖线与手柄一起移动不分离
+        // UI-047 R2: drawX 像素对齐——浮点中心在 1x 屏上抗锯齿不对称（老板放大镜发现三角与方段偏移 ~0.4px）
         let halfHandle = Self.handleW / 2
-        let drawX = min(max(x, headerWidth + halfHandle), bounds.width - halfHandle)
+        let drawX = min(max(x, headerWidth + halfHandle), bounds.width - halfHandle).rounded()
 
         let rectTop = topY - Self.handleTopGap                 // 手柄顶（贴容器顶内侧 1px）
         let sqBottom = rectTop - Self.handleSquareH            // 方形段底边（= 三角底边）
         let tipY = sqBottom - Self.handleTipH                  // 三角尖端（竖线衔接点）
 
         // 1) 白色细竖线 — 从盾牌尖端贯穿到容器底部（尖端与竖线同轴衔接，不断裂）
+        // UI-047 R2: 竖线上探入盾牌内部 1.5px（被盾牌盖住）——尖端是零宽点，fill 抗锯齿
+        // 在尖点覆盖率不足会留亚像素缝（老板放大镜发现「小小的断开」），重叠后零缝
         let line = NSBezierPath()
         line.lineWidth = 1.25
         line.move(to: NSPoint(x: drawX, y: 0))
-        line.line(to: NSPoint(x: drawX, y: tipY))
+        line.line(to: NSPoint(x: drawX, y: tipY + 1.5))
         IndustrialColors.textPrimary.withAlphaComponent(0.92).setStroke()
         line.stroke()
 
