@@ -1044,12 +1044,14 @@ class WaveformView: NSView {
                                                 color: IndustrialColors.waveformBase.withAlphaComponent(0.45))
         }
 
-        // 绘制播放进度游标线（UI-030 剪映风格：白线 + 顶部小手柄；UI-033 圆角矩形手柄）
+        // 绘制播放进度游标线（UI-030 剪映风格：白线 + 顶部小手柄；UI-047 小手柄盾牌形）
         if playbackProgress > 0 {
             let stroke: CGFloat = 2.2
-            let halfW: CGFloat = 3.5          // 圆角矩形半宽（描边中心线）
-            let sqH: CGFloat = 7              // 圆角矩形描边中心线高度
-            let radius: CGFloat = 2.5         // 圆角半径
+            let halfW: CGFloat = 3.5          // 盾牌半宽（描边中心线）
+            let sqH: CGFloat = 5              // 方形段描边中心线高度（顶边 → 三角底边）
+            let tipH: CGFloat = 2.5           // 三角尖高（三角底边 → 尖端）
+            let tipHalf = halfW               // 三角半底宽=矩形半宽（交界无台阶，整体收尖——老板 11-15 定，与编辑页同步）
+            let radius: CGFloat = 1.5         // 顶部圆角半径
             let halfHandle = halfW + stroke / 2
             // 末端不越界：手柄半宽内收 clamp，线与手柄一起移动
             let playheadX = min(max(timelineRect.minX + playbackProgress * pixelWidth,
@@ -1057,21 +1059,35 @@ class WaveformView: NSView {
                                 timelineRect.maxX - halfHandle)
             let top = timelineRect.maxY - stroke / 2 - 0.6
             let sqBottom = top - sqH
+            let tipY = sqBottom - tipH
 
-            // 1) 白色细竖线 — 从矩形底边中点贯穿到底（顶端藏在底边描边内）
+            // 1) 白色细竖线 — 从盾牌尖端贯穿到底（尖端与竖线同轴衔接，不断裂）
+            // UI-047 R2: 竖线上探入盾牌内部 1.5px 防抗锯齿亚像素断开（与编辑页同款）
             IndustrialColors.textPrimary.withAlphaComponent(0.92).setStroke()
             let playhead = NSBezierPath()
             playhead.lineWidth = 1.25
             playhead.move(to: NSPoint(x: playheadX, y: timelineRect.minY))
-            playhead.line(to: NSPoint(x: playheadX, y: sqBottom))
+            playhead.line(to: NSPoint(x: playheadX, y: tipY + 1.5))
             playhead.stroke()
 
-            // 2) 顶部小圆角矩形手柄（同款缩小，适配预览条高度）
+            // 2) 顶部小盾牌手柄（UI-047，同款缩小，适配预览条高度；描边空心延续原风格）
             IndustrialColors.textPrimary.withAlphaComponent(0.95).setStroke()
-            let rect = NSRect(x: playheadX - halfW, y: sqBottom,
-                              width: halfW * 2, height: sqH)
-            let handle = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+            let handle = NSBezierPath()
             handle.lineWidth = stroke
+            handle.lineJoinStyle = .round
+            handle.move(to: NSPoint(x: playheadX - halfW + radius, y: top))
+            handle.line(to: NSPoint(x: playheadX + halfW - radius, y: top))
+            handle.appendArc(withCenter: NSPoint(x: playheadX + halfW - radius, y: top - radius),
+                             radius: radius, startAngle: 90, endAngle: 0, clockwise: true)
+            handle.line(to: NSPoint(x: playheadX + halfW, y: sqBottom))
+            handle.line(to: NSPoint(x: playheadX + tipHalf, y: sqBottom))
+            handle.line(to: NSPoint(x: playheadX, y: tipY))
+            handle.line(to: NSPoint(x: playheadX - tipHalf, y: sqBottom))
+            handle.line(to: NSPoint(x: playheadX - halfW, y: sqBottom))
+            handle.line(to: NSPoint(x: playheadX - halfW, y: top - radius))
+            handle.appendArc(withCenter: NSPoint(x: playheadX - halfW + radius, y: top - radius),
+                             radius: radius, startAngle: 180, endAngle: 90, clockwise: true)
+            handle.close()
             handle.stroke()
         }
     }
