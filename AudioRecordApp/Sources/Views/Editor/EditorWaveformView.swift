@@ -1460,66 +1460,48 @@ extension EditorWaveformView {
         guard splitX >= waveformRect.minX, splitX <= waveformRect.maxX else { return }
         let clipRect = waveformRect.insetBy(dx: 1, dy: 0)
 
-        let armThickness = Self.splitHandleWidth          // 顶臂厚 4px（=手柄宽，同色连体）
         let halfHandle = Self.splitHandleWidth / 2        // 2px
-        let r: CGFloat = 2                                 // 外角圆角 2px
+        let r: CGFloat = 4                                 // 选中框圆角 4（设计稿 72:43 frame 圆角）
 
-        // 手柄竖条（跨分割点：splitX±2）
-        let barL = splitX - halfHandle
-        let barR = splitX + halfHandle
-        let top = clipRect.maxY
-        let bottom = clipRect.minY
 
-        let shape = NSBezierPath()
-        switch selectedSegment {
-        case .left:
-            // ⌐ 形：顶臂 [clipL, barR] × 4px + 竖条 [barL, barR] 全高；右上外角圆角 2
-            let armL = clipRect.minX
-            shape.move(to: NSPoint(x: armL, y: top))
-            shape.line(to: NSPoint(x: barR - r, y: top))
-            shape.appendArc(withCenter: NSPoint(x: barR - r, y: top - r),
-                            radius: r, startAngle: 90, endAngle: 0, clockwise: true)
-            shape.line(to: NSPoint(x: barR, y: bottom))
-            shape.line(to: NSPoint(x: barL, y: bottom))
-            shape.line(to: NSPoint(x: barL, y: top - armThickness))
-            shape.line(to: NSPoint(x: armL, y: top - armThickness))
-            shape.close()
-        case .right:
-            // 镜像 ¬ 形：顶臂 [barL, clipR] × 4px + 竖条 [barL, barR] 全高；左上外角圆角 2
-            let armR = clipRect.maxX
-            shape.move(to: NSPoint(x: barL + r, y: top))
-            shape.line(to: NSPoint(x: armR, y: top))
-            shape.line(to: NSPoint(x: armR, y: top - armThickness))
-            shape.line(to: NSPoint(x: barR, y: top - armThickness))
-            shape.line(to: NSPoint(x: barR, y: bottom))
-            shape.line(to: NSPoint(x: barL, y: bottom))
-            shape.appendArc(withCenter: NSPoint(x: barL + r, y: top - r),
-                            radius: r, startAngle: 90, endAngle: 180, clockwise: true)
-            shape.close()
-        case nil:
-            // 未选中段：只画手柄竖条（圆角右上/右下 2）
-            shape.move(to: NSPoint(x: barL, y: bottom))
-            shape.line(to: NSPoint(x: barR - r, y: bottom))
-            shape.appendArc(withCenter: NSPoint(x: barR - r, y: bottom + r),
-                            radius: r, startAngle: 270, endAngle: 0, clockwise: false)
-            shape.line(to: NSPoint(x: barR, y: top - r))
-            shape.appendArc(withCenter: NSPoint(x: barR - r, y: top - r),
-                            radius: r, startAngle: 0, endAngle: 90, clockwise: false)
-            shape.line(to: NSPoint(x: barL, y: top))
-            shape.close()
-        }
-        IndustrialColors.editorSplitHandle.setFill()
-        shape.fill()
+        // UI-049 R4（老板设计稿定稿）：被选中 = **整个圆角白框框起来**（四边，厚 4px 骑线内外各 2px，
+        // 圆角 4——设计稿渲染图实拍）；3 个 2×2 黑色握点骑在框的**分割侧边线**中央（框线兼作手柄）。
+        if let seg = selectedSegment {
+            let segRect: NSRect
+            switch seg {
+            case .left:
+                segRect = NSRect(x: clipRect.minX, y: clipRect.minY,
+                                 width: max(0, splitX - clipRect.minX), height: clipRect.height)
+            case .right:
+                segRect = NSRect(x: splitX, y: clipRect.minY,
+                                 width: max(0, clipRect.maxX - splitX), height: clipRect.height)
+            }
+            guard segRect.width > 4 else { return }
+            let frame = NSBezierPath(roundedRect: segRect, xRadius: r, yRadius: r)
+            frame.lineWidth = Self.splitHandleWidth * 2   // 4px，中心线骑段边界 → 内外各出 2px
+            IndustrialColors.editorSplitHandle.setStroke()
+            frame.stroke()
 
-        // 3 个 2×2 握点（竖条内垂直居中，间距 4）
-        IndustrialColors.editorSplitGripDot.setFill()
-        let dotSize: CGFloat = 2
-        let dotX = barL + (Self.splitHandleWidth - dotSize) / 2
-        for dy: CGFloat in [-4, 0, 4] {
-            let dot = NSBezierPath(ovalIn: NSRect(x: dotX,
-                                                  y: clipRect.midY + dy - dotSize / 2,
-                                                  width: dotSize, height: dotSize))
-            dot.fill()
+            // 3 个 2×2 握点：骑在框的分割侧边线中央，垂直居中间距 4
+            let handleX = (seg == .left) ? segRect.maxX : segRect.minX
+            IndustrialColors.editorSplitGripDot.setFill()
+            let dotSize: CGFloat = 2
+            for dy: CGFloat in [-4, 0, 4] {
+                let dot = NSBezierPath(ovalIn: NSRect(x: handleX - dotSize / 2,
+                                                      y: clipRect.midY + dy - dotSize / 2,
+                                                      width: dotSize, height: dotSize))
+                dot.fill()
+            }
+        } else {
+            // 无选中段（兜底）：分割点上只画 3 个握点提示
+            IndustrialColors.editorSplitGripDot.setFill()
+            let dotSize: CGFloat = 2
+            for dy: CGFloat in [-4, 0, 4] {
+                let dot = NSBezierPath(ovalIn: NSRect(x: splitX - dotSize / 2,
+                                                      y: clipRect.midY + dy - dotSize / 2,
+                                                      width: dotSize, height: dotSize))
+                dot.fill()
+            }
         }
     }
 }
