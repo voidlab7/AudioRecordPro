@@ -316,3 +316,27 @@
 
 **证据**：`docs/证据/2026-11-15-UI049-交付证据.md`；worktree loop/UI-049（9340a4f/0c8fa4a/104ecc9 + 本收尾）。
 **关联**：UI-045 R2（波形口径）、UI-029/FIX-019（描边去留史）、UI-048（选区柄去留）、FIX-024（静音视觉）、UI-047（播放头盾牌）。
+
+## UI-048 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄） | P3 | S | done ✅ 2026-11-15 老板验收
+
+> **验收**：2026-11-15 老板「好的 验收通过，没有了」；master = merge loop/UI-048（e697227，代码 6366551）。
+> 来源：老板 2026-11-15 截图（波形区两组「红粗线 + 青绿粗线」并排）+ 口述「这个鼠标拖动的效果，有一个红色和绿色的线条，去掉吧，这个没啥用」。同日二次发同款图「这个清理了」=需求审核通过，按方案 A 执行。
+
+**根因（两层视觉叠画）**：
+1. 青绿 4pt 短柄 = `drawSelectionHandles`（`EditorWaveformView.swift:831-859`）：选区两端拖柄，色 `editorHandle`=primary，高 60%、居中边界、带 3 条半透明抓手纹理
+2. 红色 4pt 全高柄 = `drawTrimHandles`（同文件 `1375-1411`）：UI-020 B 稿 Trim 拖柄，色 `editorTrimHandle`=waveformAccent，画在边界**外侧 ±5px**（截图两线并排错开的成因）
+3. 绘制入口 `draw(_:)` 原 497-498 行连调两者，选区常显
+
+**实现（2 文件 +4/−85）**：两函数与调用点摘除；孤儿常量 `editorHandle` / `editorTrimHandle` / `editorHandleWidth` 清理。
+
+**方案 A（只删视觉，功能零损失）**：14px 边界拖拽热区（`editorHandleHitZone`）与 `resizeLeftRight` 光标保留——选区边缘仍可拖拽微调；`drawSelectionOverlay` 的选区外压暗遮罩零改动（选区靠遮罩分界表达）。方案 B（连边界拖拽一起退役）未执行，如后续要需明示。
+
+**自验与独立复测**：
+- 自验（Loocap 执行侧）：build exit 0 / SDK 148:0 / lite 16 项 PASS / grep 零残留
+- 独立复测（交付前另一会话按 LOOP-adapter §6 重跑，不采信自述数字）：build exit 0（仅 1 条预存 warning `halfHandle`，UI-049 遗留）/ SDK `Executed 148 tests, 0 failures`（`test_logs/sdk_test_UI048_recheck_20261115-190854.log`）/ lite RESULT: PASS 16 项 / `git merge-tree master loop/UI-048` 无冲突
+- 合并态回归（merge e697227 后）：build exit 0 / SDK 148:0（`test_logs/sdk_test_UI048_merged_*.log`）/ lite 15 步 + 草稿恢复全 PASS（RESULT: PASS）
+
+**验收时发现（另单跟进，不属本单）**：切割后选中段的白框四边统一 4px，与 UI-049 自身记录口径「白框 2px、仅分割侧手柄边 4px」不一致——归因 UI-049 的 `frame.lineWidth = splitHandleWidth * 2`（`EditorWaveformView.swift:1407`）一刀切，本单未触碰该函数。
+
+**证据**：`test_logs/sdk_test_UI048_recheck_*.log`、`test_logs/sdk_test_UI048_merged_*.log`；worktree loop/UI-048（6366551）。
+**关联**：UI-020（B 稿引入这两层）、UI-047（Fade 拖柄另撤）、FIX-019（选中描边已退役，本单延续减视觉噪音方向）、UI-049（白框口径来源）。

@@ -17,7 +17,7 @@
 | 单号         | 标题                                 | P  | 状态          | 备注                                     |
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
 | FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；详见活跃单 |
-| UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | 已审核 | 来源老板 2026-11-15 截图+口述；实锤两处绘制：`drawSelectionHandles`（EditorWaveformView.swift:831-859，青绿 `editorHandle`=primary，4pt/60%高/居中边界）+ `drawTrimHandles`（同文件 1375-1411，红 `editorTrimHandle`=waveformAccent，4pt/全高/外侧±5px）；**11-15 二次发同款图确认「这个清理了」=审核通过，按方案 A（只删视觉留热区）** |
+| UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | done ✅ | 2026-11-15 老板验收「验收通过，没有了」；master `e697227` = merge loop/UI-048（代码 6366551，2 文件 +4/−85）；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；独立复测（build/SDK/lite/merge-tree）全绿；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | FIX-024    | 编辑页轨道静音按钮纯装饰：点击切视觉（coral 斜杠喇叭+波形调暗）但播放照常出声 | P1 | 待需求审核 | 来源老板 2026-11-15 截图+口述「静音无效。播放的时候静音无效」；根因已代码级定格：`tracks[].isMuted` 全仓只写不读（TrackContainerView.swift:274-279 唯一写点），回放链 startPreview 只消费 clipGain；详见活跃单 |
 | UI-049     | 编辑页音轨按新设计稿实现：波形距 clip 左右各 2px 内缩 + clip 背景无边框 + **切割后选中态整框 + 分割侧 4px 手柄条（顶圆角 2 + 3 握点）** + 配色对齐（波形 #50AEA5） | P2 | done ✅ | 2026-11-15 老板验收「样式验收通过，后续再调整」；master `394da09` = merge loop/UI-049（合并态 build 0 / SDK 148/148 / lite PASS）；四轮形态迭代全按老板逐条纠正收敛（背景无边框/波形 2px 留白/垂直不改/整框 2px+手柄 4px 顶圆角 2）；build 0 / SDK 148/148 / lite 19 步全 PASS；⚠️ 手柄拖拽行为未做（老板口子「后续再调整」）；正文迁归档 TODOS-done-2026-11.md；worktree 已清 |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
@@ -193,44 +193,7 @@
 
 ---
 
-### UI-048 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄） | P3 | S | [ready-for-review]
-
-> 需求审核记录：**已审核**（2026-11-15 入池当日，老板二次发同款图 + 口述「这个清理了，加入 todo」=确认清理）。
-> 来源：老板 2026-11-15 截图（波形区两组「红粗线 + 青绿粗线」并排）+ 口述「这个鼠标拖动的效果，有一个红色和绿色的线条，去掉吧，这个没啥用」。
-
-**现状定位（代码级实锤，两层视觉叠画）**：
-1. **青绿粗线** = `drawSelectionHandles`（`AudioRecordApp/Sources/Views/Editor/EditorWaveformView.swift:831-859`）——选区两端拖柄，色 `editorHandle = IndustrialColors.primary`（青绿），宽 4pt / 高 60% / 圆角 2 / 居中在选区边界，带 3 条半透明抓手纹理
-2. **红色粗线** = `drawTrimHandles`（同文件 `1375-1411`）——B 稿 Trim 拖柄，色 `editorTrimHandle = IndustrialColors.waveformAccent`（红/橙红），宽 4pt / **全高** / 画在选区边界**外侧 ±5px**
-3. 绘制入口 `draw(_:)` 第 497-498 行连调两者；拖拽建选区（`dragMode == .creating`，968-971）只更新范围，不额外画线——**截图那两组就是上述两层常显叠在一处**
-
-**做什么**：
-1. 摘除两层视觉：`drawTrimHandles` / `drawSelectionHandles` 的调用与函数体（连同 `editorTrimHandle` / `editorHandle` 色常量若无其他引用一并清理）
-2. 选区外遮罩（`drawSelectionOverlay` 的 `editorDimOverlay` 两侧压暗）**保留**——选区本身仍要看得见
-3. Trim 功能本体不动：工具栏 Trim 走选区语义，不依赖这两根柄
-
-**方案拍板（已定案）**：
-- **方案 A（执行路线，2026-11-15 随审核通过默认生效）**：只删视觉，`editorHandleHitZone = 14` 的边界拖拽热区保留——选区边缘仍可拖拽微调，只是没有视觉柄（发现性下降但零功能损失）；老板口述只针对线条视觉（「没啥用」），从未抱怨拖拽功能，A 为最小无损解释
-- 方案 B（连「拖选区边缘调整范围」一起退役）**不执行**；如老板后续要 B 需明示，随时追补
-
-**不做什么**：不动播放头/切分虚线/选区外压暗遮罩；不碰 Fade 三角拖柄（归 UI-047 的 Fade 全链撤除）；不改 Gain 线拖拽
-
-**边缘情况**：
-- 删柄后 `resetCursorRects` 的 `.resizeLeftRight` 光标是否同步收掉（方案 B 必须收；方案 A 保留）
-- lite 断言若引用拖柄几何需同步更新（`editorHandleWidth` / 抓手纹理无单测则无影响）
-
-**验收标准**（草案，需求审核后定稿）：
-- [x] 选区存在时波形区不再出现红/青绿粗竖线（实机截图对照本单附图标点位置）✅ 代码级：两组绘制调用摘除 + 全仓 grep 零残留（E2）；视觉对照留交付验收
-- [x] 选区外压暗遮罩仍正常；选区边界清晰可辨（靠遮罩分界）✅ `drawSelectionOverlay` 调用零改动（E3 diff）
-- [x] 方案 A：边界拖拽仍能改选区范围；方案 B：不再触发 ✅ 热区 `editorHandleHitZone`（EditorWaveformView.swift:895/994）+ `resizeLeftRight` 光标（:999-1000）保留（E2）
-- [x] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS ✅ exit 0 / 148:0 / 16 项 PASS（E1/E3）
-
-**预估**：S（两函数摘除 + 光标/断言收尾）｜ **关联**：UI-020（B 稿引入这两层）、UI-047（Fade 拖柄另撤）、FIX-019（选中描边已退役，本单延续「减视觉噪音」方向）｜ **证据**：见下（2026-11-15）
-
-**证据四样（2026-11-15 自验全绿，分支 `loop/UI-048` commit 6366551，2 文件 +4/−85）**：
-- **E1 构建摘要**：`bash build-app.sh` → exit 0，签名成功；警告仅 1 条预存（`halfHandle` 未使用，master:1463 已存在，UI-049 遗留非本单引入）
-- **E2 硬验证输出**：`grep -rn "editorHandle|editorTrimHandle|editorHandleWidth|drawSelectionHandles|drawTrimHandles" --include="*.swift"` → 零残留（唯一命中为 IndustrialDesignTokens.swift:191 摘除说明注释）；保留面：遮罩 `drawSelectionOverlay`、热区、光标均原位
-- **E3 回归结论**：`bash scripts/test_sdk.sh` → 148 tests / 0 failures（日志 `test_logs/sdk_test_20261115-172523.log`；适配层注释基线 89 为 2026-10-25 旧数，现为 148）；`bash scripts/test-ui-lite.sh` → 16 项全 PASS（RESULT: PASS，含 delete/undo/redo/draft/split/gain/seek 等）
-- **E4 验收清单**：上方四项全勾，证据编号 E1-E3 对应
+### UI-048 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄） | P3 | [done ✅ 2026-11-15 老板交付验收（「验收通过，没有了」）→ 正文见 `docs/归档/TODOS-done-2026-11.md`]
 
 ---
 
