@@ -188,8 +188,7 @@ struct IndustrialColors {
     
     // MARK: - 编辑器专用色
     
-    /// 选区拖柄
-    static let editorHandle = IndustrialColors.primary
+    // UI-048: 选区拖柄色 editorHandle / Trim 柄色 editorTrimHandle 已随拖柄视觉摘除
     
     /// 选区外遮罩
     static let editorDimOverlay = NSColor(hex: "#0F1115", alpha: 0.5)
@@ -208,9 +207,6 @@ struct IndustrialColors {
 
     /// UI-020: Clip 选中亮框内底（B 稿 rgba(255,255,255,.05)）
     static let editorClipSelectionFill = NSColor(white: 1.0, alpha: 0.05)
-
-    /// UI-020: Trim 柄（B 稿 --red 4px，选区两外侧）
-    static let editorTrimHandle = IndustrialColors.waveformAccent
 
     /// UI-020: 上下文工具条底色（B 稿 #1D232C）
     static let editorCtxToolbarBg = NSColor(hex: "#1D232C")
@@ -337,10 +333,7 @@ struct IndustrialSpacing {
     /// 转写分栏拖柄高度（把手 36×3 居中）
     static let editorTranscriptDragBarHeight: CGFloat = 5
 
-    /// 拖柄宽度
-    static let editorHandleWidth: CGFloat = 4
-
-    /// 拖柄热区（鼠标命中范围）— UI-020: 8→14（B 稿规格表 §1.3）
+    /// 拖柄热区（鼠标命中范围）— UI-020: 8→14（B 稿规格表 §1.3）；UI-048: 柄视觉摘除后热区保留
     static let editorHandleHitZone: CGFloat = 14
 
     // MARK: - Clip 上下文工具条（UI-020 · design-B）

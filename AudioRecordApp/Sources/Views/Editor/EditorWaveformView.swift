@@ -516,8 +516,8 @@ class EditorWaveformView: NSView {
         drawFadeOverlay(in: dirtyRect)          // P2-F: Fade 渐变遮罩
         // 注：playhead 抽离到 TrackContainerView 层的 PlayheadOverlayView 统一绘制，
         //     x 坐标与 ruler 共享同一公式（精准卡住时间刻度）
-        drawSelectionHandles(in: dirtyRect)
-        drawTrimHandles(in: dirtyRect)           // P1-D: Trim 拖柄
+        // UI-048: 选区拖柄（青绿）/ Trim 拖柄（红）视觉已摘除，选区边界由压暗遮罩分界表达；
+        //         边界 14px 拖拽热区与 resizeLeftRight 光标保留（选区范围仍可拖拽微调）
         drawFadeHandles(in: dirtyRect)           // P2-F: Fade 三角拖柄
 
         // P0-C: Clip 标签（绘制在 clip 块上方 4px 处，标识当前 clip 名称）
@@ -846,36 +846,6 @@ class EditorWaveformView: NSView {
             visibleDuration: visibleDuration,
             pixelCount: pixelCount)
         return (fineActive: true, peaks: peaks, pixelCount: pixelCount)
-    }
-
-    private func drawSelectionHandles(in rect: NSRect) {
-        guard let sel = selection else { return }
-        let handleWidth = IndustrialSpacing.editorHandleWidth
-        let handleColor = IndustrialColors.editorHandle
-
-        // UI-020: B 稿 .hdl i — 高 60% 圆角 2，垂直居中于亮框
-        let borderRect = waveformRect.insetBy(dx: 1, dy: 8)
-        let handleHeight = borderRect.height * 0.6
-        let handleY = borderRect.midY - handleHeight / 2
-
-        for time in [sel.lowerBound, sel.upperBound] {
-            let x = timeToPixel(time) - handleWidth / 2
-            let handleRect = NSRect(x: x, y: handleY, width: handleWidth, height: handleHeight)
-
-            handleColor.setFill()
-            NSBezierPath(roundedRect: handleRect, xRadius: 2, yRadius: 2).fill()
-
-            // 抓手纹理（3 条水平线）
-            handleColor.withAlphaComponent(0.5).setStroke()
-            let lineY = handleRect.midY
-            for offset: CGFloat in [-3, 0, 3] {
-                let line = NSBezierPath()
-                line.lineWidth = 0.5
-                line.move(to: NSPoint(x: handleRect.minX + 0.5, y: lineY + offset))
-                line.line(to: NSPoint(x: handleRect.maxX - 0.5, y: lineY + offset))
-                line.stroke()
-            }
-        }
     }
 
     // MARK: - Mouse Interaction
@@ -1397,50 +1367,6 @@ extension EditorWaveformView {
             endIndex = name.index(before: endIndex)
         }
         return ellipsis
-    }
-}
-
-// MARK: - P1-D Trim 拖柄
-extension EditorWaveformView {
-
-    /// 绘制 trim 拖柄 — UI-020: 红色 4px 柄画在选区框两外侧（B 稿 .trimh：裁剪语义外扩）
-    /// 位置随选区边界（外侧偏移 5px），拖拽命中由选区柄 14px 热区统一承接
-    private func drawTrimHandles(in rect: NSRect) {
-        guard let sel = selection else { return }
-
-        let trimColor = IndustrialColors.editorTrimHandle
-        let handleWidth: CGFloat = 4
-        let outerOffset: CGFloat = 5  // B 稿 trimh.l{left:-5px} / trimh.r{right:-5px}
-
-        let borderRect = waveformRect.insetBy(dx: 1, dy: 8)
-
-        // 左 trim 拖柄（选区左边界外侧）
-        let leftX = timeToPixel(sel.lowerBound) - outerOffset
-        if leftX - handleWidth / 2 >= waveformRect.minX {
-            let leftHandleRect = NSRect(
-                x: leftX - handleWidth / 2,
-                y: borderRect.minY,
-                width: handleWidth,
-                height: borderRect.height
-            )
-            let leftPath = NSBezierPath(roundedRect: leftHandleRect, xRadius: 1, yRadius: 2)
-            trimColor.setFill()
-            leftPath.fill()
-        }
-
-        // 右 trim 拖柄（选区右边界外侧）
-        let rightX = timeToPixel(sel.upperBound) + outerOffset
-        if rightX + handleWidth / 2 <= waveformRect.maxX {
-            let rightHandleRect = NSRect(
-                x: rightX - handleWidth / 2,
-                y: borderRect.minY,
-                width: handleWidth,
-                height: borderRect.height
-            )
-            let rightPath = NSBezierPath(roundedRect: rightHandleRect, xRadius: 1, yRadius: 2)
-            trimColor.setFill()
-            rightPath.fill()
-        }
     }
 }
 
