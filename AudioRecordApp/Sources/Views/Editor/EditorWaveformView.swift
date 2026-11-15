@@ -73,7 +73,19 @@ class EditorWaveformView: NSView {
     var clipName: String?
     
     // P1-E: Split 切分线位置
-    var splitPointTime: TimeInterval?
+    // UI-049: 切分后为两段（左/右），selectedSegment 记录当前选中段（未切分时 nil）
+    var splitPointTime: TimeInterval? {
+        didSet {
+            if splitPointTime == nil { selectedSegment = nil }
+            needsDisplay = true
+        }
+    }
+
+    /// UI-049: 切分后的段选择——选中段外侧画 2px 白框（设计稿 72:43 stroke #F2F2F4）
+    enum SplitSegment { case left, right }
+    var selectedSegment: SplitSegment? {
+        didSet { if oldValue != selectedSegment { needsDisplay = true } }
+    }
 
     // UI-021: 转写句↔波形联动区间（teal 10% 底 + 左右 2px teal 边；B 稿 state=5 segLink）
     var segmentHighlight: ClosedRange<TimeInterval>? {
@@ -444,6 +456,15 @@ class EditorWaveformView: NSView {
             height: availableHeight
         )
     }
+
+    /// UI-049: 波形内容矩形——距 clip 左右外侧各 2px 内缩（设计稿 72:44/72:50 x=2，
+    /// 波形 transform 82=clip 80+2 / 245=243+2）；分割侧由 4px 拖拽手柄覆盖，无需单独内缩
+    private var waveRect: NSRect {
+        waveformRect.insetBy(dx: Self.waveInsetX, dy: 0)
+    }
+    /// UI-049: 波形水平留白/手柄宽度（设计稿 px）
+    static let waveInsetX: CGFloat = 2
+    static let splitHandleWidth: CGFloat = 4
     
     private func timeToPixel(_ time: TimeInterval) -> CGFloat {
         guard visibleDuration > 0 else { return 0 }
@@ -490,7 +511,8 @@ class EditorWaveformView: NSView {
         
         // P0-C~P2-F: Clip 视觉元素（按层级从底到顶绘制）
         if showClipBorders { drawClipBorders(in: dirtyRect) }
-        if splitPointTime != nil { drawClipSplitLine(in: dirtyRect) }
+        // UI-049: 切分后——选中段外侧 2px 白框 + 分割点 4px 拖拽手柄（白条+3 握点），取代旧虚线
+        if splitPointTime != nil { drawSplitSelectionAndHandle() }
         drawFadeOverlay(in: dirtyRect)          // P2-F: Fade 渐变遮罩
         // 注：playhead 抽离到 TrackContainerView 层的 PlayheadOverlayView 统一绘制，
         //     x 坐标与 ruler 共享同一公式（精准卡住时间刻度）
@@ -653,15 +675,13 @@ class EditorWaveformView: NSView {
         // UI-045: clip 边距=waveformRect 自身的 clipInsetVertical(2)，不再二次 inset dy:8
         // （此前沿选中框几何多收 8px，老板实机对照 mockup：clip 距行边界应恰为 2px）
         let clipRect = waveformRect.insetBy(dx: 1, dy: 0)
-        // UI-045: 圆角对齐 mockup 6（3:199 cornerRadius 6）
+        // UI-049: 按音轨设计稿——圆角统一 2（老板拍板「先统一成二」）、
+        // 背景纯色不透明、**无描边**（设计稿 72:43/72:49 fill 无 stroke）
         let path = NSBezierPath(roundedRect: clipRect,
-                                xRadius: 6,
-                                yRadius: 6)
+                                xRadius: 2,
+                                yRadius: 2)
         IndustrialColors.editorClipSurface.setFill()
         path.fill()
-        IndustrialColors.editorClipStroke.setStroke()
-        path.lineWidth = 1
-        path.stroke()
     }
 
     /// UI-021: 转写句区间高亮（B 稿 state=5 segLink：teal 10% 底 + 左右 2px teal 边）
@@ -759,7 +779,7 @@ class EditorWaveformView: NSView {
                 if s > maxVal { maxVal = s }
             }
 
-            let x = waveformRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveformRect.width
+            let x = waveRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveRect.width  // UI-049: 左右各 2px 内缩
             // FIX-004 同款下限：静音段保留 3pt 基线带；UI-034 R1: amp=自基线向上全高（镜像 *0.5 退役）
             // UI-045 R2: per-clip 归一化——桶峰值除以 clip 全局峰值再乘 headroom（最大段=90% 可用高）
             // UI-045 R2b: 基准统一走 framePeakNorm（无 buffer 回退桶级）——粗/细切换基准恒一致不跳变
@@ -798,7 +818,7 @@ class EditorWaveformView: NSView {
             fineCache = (id, visibleStartTime, visibleDuration, pixelCount, peaks)
         }
         let points = peaks.enumerated().map { (i, v) -> (x: CGFloat, amp: CGFloat) in
-            let x = waveformRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveformRect.width
+            let x = waveRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveRect.width  // UI-049: 左右各 2px 内缩
             // UI-045 R2b: 细路径用帧级基准（桶级在 Phase1 跳采期会低估 → 大面积钳满，实机 11-07）
             let norm = min(v / framePeakNorm, 1.0)
             return (x: x, amp: max(1.5, CGFloat(norm) * drawHeight * Self.normHeadroom))
@@ -919,6 +939,19 @@ class EditorWaveformView: NSView {
             dragMode = .gainDrag
             applyGainDrag(to: location)
             return
+        }
+
+        // UI-049: 切分后点击选段——左/右半区点击即选中该段（外侧 2px 白框跟随）；
+        // 手柄条 ±(2+2)pt 内不切选段（留作手柄拖拽热区，行为后续单）
+        if let splitTime = splitPointTime {
+            let splitX = timeToPixel(splitTime)
+            if abs(location.x - splitX) > Self.splitHandleWidth / 2 + 2 {
+                let seg: SplitSegment = location.x < splitX ? .left : .right
+                if selectedSegment != seg { selectedSegment = seg }
+            } else {
+                // 命中手柄：本单只做视觉+热区（不做拖动重切），吞掉点击避免误 seek
+                return
+            }
         }
 
         // 点击 = 先移动游标（seek），拖拽超过阈值才创建选区
@@ -1053,7 +1086,7 @@ class EditorWaveformView: NSView {
         var points: [(x: CGFloat, amp: CGFloat)] = []
         points.reserveCapacity(pixelCount)
         for i in 0..<pixelCount {
-            let x = waveformRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveformRect.width
+            let x = waveRect.minX + CGFloat(i) / CGFloat(pixelCount - 1) * waveRect.width  // UI-049: 左右各 2px 内缩
             let phase = sin(CGFloat(i) * 0.15 + skeletonPhase) * 0.3 + 0.5
             points.append((x: x, amp: max(1.5, phase * drawHeight * 0.2)))
         }
@@ -1413,22 +1446,67 @@ extension EditorWaveformView {
 
 // MARK: - P1-E Split 切分虚线
 extension EditorWaveformView {
-    
-    /// 绘制切分点虚线
-    private func drawClipSplitLine(in rect: NSRect) {
+
+    /// UI-049: 切分后的选中态 + 切割拖拽手柄（设计稿 72:43 / 74:15/16/17/18 精确参数）
+    /// - 选中段：clip 外侧 2px 白框（#F2F2F4；stroke 外沿恰好外扩 2px，不挤压内容）
+    /// - 手柄：4px 宽白条（#F2F3F4）跨分割点，圆角右上 2 / 右下 2；
+    ///   3 个 2×2 深色握点（#222628）垂直居中，间距 4（设计稿 y=32/36/40，clip 高 76 居中）
+    private func drawSplitSelectionAndHandle() {
         guard let splitTime = splitPointTime else { return }
-        let x = timeToPixel(splitTime)
-        guard x >= waveformRect.minX && x <= waveformRect.maxX else { return }
-        
-        NSColor.white.withAlphaComponent(0.6).setStroke()
-        let path = NSBezierPath()
-        path.lineWidth = 1.5
-        
-        let dash: [CGFloat] = [4, 4]
-        path.setLineDash(dash, count: 2, phase: 0)
-        path.move(to: NSPoint(x: x, y: waveformRect.minY + 4))
-        path.line(to: NSPoint(x: x, y: waveformRect.maxY - 4))
-        path.stroke()
+        let splitX = timeToPixel(splitTime)
+        guard splitX >= waveformRect.minX, splitX <= waveformRect.maxX else { return }
+        let clipRect = waveformRect.insetBy(dx: 1, dy: 0)
+
+        // 1) 选中段外侧 2px 白框
+        if let seg = selectedSegment {
+            let segRect: NSRect
+            switch seg {
+            case .left:
+                segRect = NSRect(x: clipRect.minX, y: clipRect.minY,
+                                 width: max(0, splitX - Self.splitHandleWidth / 2 - clipRect.minX),
+                                 height: clipRect.height)
+            case .right:
+                segRect = NSRect(x: splitX + Self.splitHandleWidth / 2, y: clipRect.minY,
+                                 width: max(0, clipRect.maxX - (splitX + Self.splitHandleWidth / 2)),
+                                 height: clipRect.height)
+            }
+            if segRect.width > 2 {
+                // 外扩 1px + 线宽 2 → 描边外沿恰在 clip 外侧 2px（设计稿 frame stroke 语义）
+                let outline = NSBezierPath(roundedRect: segRect.insetBy(dx: -1, dy: -1),
+                                           xRadius: 2, yRadius: 2)
+                outline.lineWidth = 2
+                IndustrialColors.editorSegmentSelection.setStroke()
+                outline.stroke()
+            }
+        }
+
+        // 2) 切割拖拽手柄（4px 白条，圆角右上/右下 2，左下/左上 0）
+        let handleRect = NSRect(x: splitX - Self.splitHandleWidth / 2, y: clipRect.minY,
+                                width: Self.splitHandleWidth, height: clipRect.height)
+        let handle = NSBezierPath()
+        let r: CGFloat = 2
+        handle.move(to: NSPoint(x: handleRect.minX, y: handleRect.minY))
+        handle.line(to: NSPoint(x: handleRect.maxX - r, y: handleRect.minY))
+        handle.appendArc(withCenter: NSPoint(x: handleRect.maxX - r, y: handleRect.minY + r),
+                         radius: r, startAngle: -90, endAngle: 0, clockwise: false)
+        handle.line(to: NSPoint(x: handleRect.maxX, y: handleRect.maxY - r))
+        handle.appendArc(withCenter: NSPoint(x: handleRect.maxX - r, y: handleRect.maxY - r),
+                         radius: r, startAngle: 0, endAngle: 90, clockwise: false)
+        handle.line(to: NSPoint(x: handleRect.minX, y: handleRect.maxY))
+        handle.close()
+        IndustrialColors.editorSplitHandle.setFill()
+        handle.fill()
+
+        // 3) 3 个 2×2 握点（垂直居中，间距 4）
+        IndustrialColors.editorSplitGripDot.setFill()
+        let dotSize: CGFloat = 2
+        let dotX = handleRect.midX - dotSize / 2
+        for dy: CGFloat in [-4, 0, 4] {
+            let dot = NSBezierPath(ovalIn: NSRect(x: dotX,
+                                                  y: handleRect.midY + dy - dotSize / 2,
+                                                  width: dotSize, height: dotSize))
+            dot.fill()
+        }
     }
 }
 

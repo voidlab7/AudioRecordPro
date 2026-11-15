@@ -230,11 +230,18 @@ struct IndustrialColors {
     /// 工具栏图标/轨道头喇叭常态色
     static let editorIcon = NSColor(hex: "#C8CCCE")
     /// 电平背景（clip 底色，半透明叠加对齐参考图；实机反馈 11-04 老板「再淡一点」）
-    static let editorClipSurface = NSColor(hex: "#2E5E59", alpha: 0.6)
-    /// clip 细描边
+    /// UI-049：按音轨设计稿改不透明纯色（`3:187` 系列 fill #2E5E59 opacity 1）
+    static let editorClipSurface = NSColor(hex: "#2E5E59")
+    /// clip 细描边（UI-049 起绘制层不再使用——设计稿 clip 背景无描边；token 留作历史引用）
     static let editorClipStroke = NSColor(hex: "#3D6B66")
     /// 音量线常态（0dB 水位线，浅青低存在感）
-    static let editorVolumeLineIdle = NSColor(hex: "#BFDAD6", alpha: 0.55)
+    /// UI-049：对齐设计稿 #BFD8D6@55%（原 #BFDAD6 差 2 灰阶）
+    static let editorVolumeLineIdle = NSColor(hex: "#BFD8D6", alpha: 0.55)
+    /// UI-049：切割拖拽手柄（白条）与握点色——设计稿 74:15 fill #F2F3F4 / 握点 #222628
+    static let editorSplitHandle = NSColor(hex: "#F2F3F4")
+    static let editorSplitGripDot = NSColor(hex: "#222628")
+    /// UI-049：选中段外侧 2px 白框（设计稿 72:43 stroke #F2F2F4）
+    static let editorSegmentSelection = NSColor(hex: "#F2F2F4")
     /// 时间刻度文字
     static let editorRulerText = NSColor(hex: "#82888B")
     /// 时间刻度线
