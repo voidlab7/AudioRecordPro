@@ -55,3 +55,33 @@
 {"ts": "2026-11-13T08:41:07+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
 {"ts": "2026-11-14T08:48:12+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
 {"ts": "2026-11-15T08:41:11+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-16T10:52:38+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-17T08:30:27+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-17T08:30:30+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-18T08:35:28+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-18T08:35:30+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-19T08:39:54+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-20T08:35:09+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "queue"]}
+{"ts": "2026-11-21T08:41:17+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-22T08:41:59+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-23T08:33:04+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-24T08:38:32+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-25T08:42:12+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-26T09:40:58+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-27T08:33:41+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-28T12:08:28+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-29T10:04:44+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-11-30T11:58:03+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-01T10:17:48+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-02T10:31:18+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-02T10:31:20+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-03T08:47:39+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-04T10:54:18+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-05T10:23:27+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-05T10:23:30+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-06T11:02:13+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-06T11:02:15+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-07T08:45:33+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-08T08:42:32+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-08T08:42:35+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-09T10:15:58+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}

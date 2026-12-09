@@ -29,20 +29,6 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E156657C19532AC2FCDFB61B"
-               BuildableName = "AudioRecordMacSnapshotTests.xctest"
-               BlueprintName = "AudioRecordMacSnapshotTests"
-               ReferencedContainer = "container:AudioRecordMac.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "NO"
-            buildForProfiling = "NO"
-            buildForArchiving = "NO"
-            buildForAnalyzing = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "3EB4B28D53CDFC44DBC6535B"
                BuildableName = "AudioRecordMacUITests.xctest"
                BlueprintName = "AudioRecordMacUITests"
@@ -75,17 +61,6 @@
                BlueprintIdentifier = "3EB4B28D53CDFC44DBC6535B"
                BuildableName = "AudioRecordMacUITests.xctest"
                BlueprintName = "AudioRecordMacUITests"
-               ReferencedContainer = "container:AudioRecordMac.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "E156657C19532AC2FCDFB61B"
-               BuildableName = "AudioRecordMacSnapshotTests.xctest"
-               BlueprintName = "AudioRecordMacSnapshotTests"
                ReferencedContainer = "container:AudioRecordMac.xcodeproj">
             </BuildableReference>
          </TestableReference>
