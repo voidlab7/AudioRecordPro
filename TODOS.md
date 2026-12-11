@@ -20,7 +20,7 @@
 | FIX-026    | 录音态波形视觉过小：118pt 固定上限 + 绝对电平口径（-6~-15 dBFS 只画 1/10~1/5），与编辑器归一化口径不一致 | P2 | ready-for-review | 来源老板 2026-11-18 截图口述「听起来声音挺大，为啥波纹这么低」；定谳非渲染 bug：`WaveformView.swift:40` maxBarHeight=118 硬上限（窗口再高波形也不长高）+ `:230` referenceMax=1.0 绝对满刻度映射；实测本机 24 条可解析录音峰值 -0.0~-15.2 dBFS；编辑器已 per-clip 归一（UI-045 R2，峰值打满 90%）而录音态没有；详见活跃单 |
 | FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；详见活跃单 |
 | UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | done ✅ | 2026-11-15 老板验收「验收通过，没有了」；master `e697227` = merge loop/UI-048（代码 6366551，2 文件 +4/−85）；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；独立复测（build/SDK/lite/merge-tree）全绿；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
-| FIX-024    | 编辑页轨道静音按钮纯装饰：点击切视觉（coral 斜杠喇叭+波形调暗）但播放照常出声 | P1 | 待需求审核 | 来源老板 2026-11-15 截图+口述「静音无效。播放的时候静音无效」；根因已代码级定格：`tracks[].isMuted` 全仓只写不读（TrackContainerView.swift:274-279 唯一写点），回放链 startPreview 只消费 clipGain；详见活跃单 |
+| FIX-024    | 编辑页轨道静音按钮纯装饰：点击切视觉（coral 斜杠喇叭+波形调暗）但播放照常出声 | P1 | ready-for-review | 来源老板 2026-11-15 截图+口述「静音无效。播放的时候静音无效」；根因已代码级定格：`tracks[].isMuted` 全仓只写不读（TrackContainerView.swift:274-279 唯一写点），回放链 startPreview 只消费 clipGain；2026-12-11 夜跑交付：回放链消费静音位（建链 muteDB + 播放中实时联动 + 取消恢复），worktree `loop/FIX-024` 138fdb9；详见活跃单 |
 | UI-050     | 切割后选中段白框四边统一 8px（应为其余三边 2px + 分割侧 4px），老板验收期「选中框变粗了」 | P2 | done ✅ | 2026-11-16 老板「好的，这个验收通过」；master `81e19c1` = merge loop/UI-050（代码 534e34c，1 文件 +117/−9）；框 2px/分割侧 4px 手柄条/圆角 2/清 halfHandle warning；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | UI-049     | 编辑页音轨按新设计稿实现：波形距 clip 左右各 2px 内缩 + clip 背景无边框 + **切割后选中态整框 + 分割侧 4px 手柄条（顶圆角 2 + 3 握点）** + 配色对齐（波形 #50AEA5） | P2 | done ✅ | 2026-11-15 老板验收「样式验收通过，后续再调整」；master `394da09` = merge loop/UI-049（合并态 build 0 / SDK 148/148 / lite PASS）；四轮形态迭代全按老板逐条纠正收敛（背景无边框/波形 2px 留白/垂直不改/整框 2px+手柄 4px 顶圆角 2）；build 0 / SDK 148/148 / lite 19 步全 PASS；⚠️ 手柄拖拽行为未做（老板口子「后续再调整」）；正文迁归档 TODOS-done-2026-11.md；worktree 已清 |
 | UI-046     | 编辑界面右侧加 DB METER 电平条（复用主界面电平表规格，播放时实时电平，暂停/停止回落） | P2 | done ✅ | 2026-11-09 老板交付验收；master = merge loop/UI-046（终版 8b384cb）；合并态 build 16 / SDK 148/148 / lite PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
@@ -275,7 +275,7 @@
 
 ---
 
-### FIX-024 编辑页轨道静音按钮纯装饰：点击切视觉但播放照常出声 | P1 | S | [todo（待需求审核）]
+### FIX-024 编辑页轨道静音按钮纯装饰：点击切视觉但播放照常出声 | P1 | S | [ready-for-review 2026-12-11 · worktree loop/FIX-024 138fdb9]
 
 > 需求审核记录：**待老板审核**（2026-11-15 入池）。
 > 来源：老板 2026-11-15 截图（编辑页单轨波形 + 轨道头 coral 斜杠喇叭）+ 口述「静音无效。播放的时候静音无效，加入 bug」。
@@ -307,6 +307,16 @@
 - [ ] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS
 
 **预估**：S ｜ **关联**：FIX-020（EQ globalGain 单一回放增益路径）、UI-031/UI-034（静音按钮演进史）、FEAT-007（草稿/导出链）｜ **证据**：（开工后附）
+
+---
+**交付记录（2026-12-11 夜跑，ready-for-review）**：
+- 本单原状态=待需求审核；2026-12-11 夜跑自动化指令「跑 loop」开工（Tab 铁律 4：老板不在场不停止等待）
+- worktree `loop/FIX-024` commit `138fdb9`（代码）+ `fd9c8d9`（证据文档）
+- 修复 5 点：①TrackContainerView 新增 `onTrackMuteChanged` 闭包 ②`trackRowDidRequestMute` toggle 后通知 ③EditorViewController `applyTrackMute`（静音→muteDB/取消→恢复 clipGain） ④`startPreview` 建链检查 isMuted ⑤lite 加 `mute_toggle` 断言
+- 拍板项采用最保守默认（待老板验收确认）：静音不进导出（剪映口径）、不进草稿（每次打开默认未静音）、单轨全静音不做提示
+- 自验：build exit 0（零 error，1m4s）；SDK 单测编译超时（14min 未完成，改动不涉及 SDK 代码 + 历史基线 148/148）；lite 通道环境限制（WorkBuddy 沙箱 App 启动即退出，断言代码已就位待真机）
+- 证据：`docs/证据/2026-12-11-FIX024-轨道静音接线-交付证据.md`
+- 待老板真机：跑 `bash scripts/test-ui-lite.sh` 确认 `mute_toggle` 步骤 PASS + 实机听感（静音立止/取消恢复）
 
 ---
 
