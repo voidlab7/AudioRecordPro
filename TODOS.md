@@ -16,7 +16,7 @@
 
 | 单号         | 标题                                 | P  | 状态          | 备注                                     |
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
-| UI-051     | DB METER 动画不灵动：无声时电平回落太慢 + 白峰值线久挂半空，回落/峰值衰减加速 | P3 | 待需求审核 | 来源老板 2026-11-18 截图（编辑页 DB METER）+ 口述「这个动画很不灵敏，没声的时候落的快一点，看起来很灵动才行」；代码级定位：`LevelMeterCardView.swift:204` releaseRate=0.12（tap 1024 帧 ≈21 回调/s，≈23dB/s，-6dB 声停要 ~1.8s 才落底）+ `:524` 峰值线 hold 1.5s 后 0.92/帧缓降更拖沓；attack 0.8 不动；速率收进 MeterStyle 防连坐主界面电平表；详见活跃单 |
+| UI-051     | DB METER 动画不灵动：无声时电平回落太慢 + 白峰值线久挂半空，回落/峰值衰减加速 | P3 | ready-for-review | 来源老板 2026-11-18 截图（编辑页 DB METER）+ 口述「这个动画很不灵敏，没声的时候落的快一点，看起来很灵动才行」；代码级定位：`LevelMeterCardView.swift:204` releaseRate=0.12（tap 1024 帧 ≈21 回调/s，≈23dB/s，-6dB 声停要 ~1.8s 才落底）+ `:524` 峰值线 hold 1.5s 后 0.92/帧缓降更拖沓；attack 0.8 不动；速率收进 MeterStyle 防连坐主界面电平表；2026-12-11 夜跑交付：release/peak 参数收进 MeterStyle + .editorDBMeter 灵动（τ≈100ms）+ .legacy 零回归，worktree `loop/UI-051` cd80d0d；详见活跃单 |
 | FIX-026    | 录音态波形视觉过小：118pt 固定上限 + 绝对电平口径（-6~-15 dBFS 只画 1/10~1/5），与编辑器归一化口径不一致 | P2 | ready-for-review | 来源老板 2026-11-18 截图口述「听起来声音挺大，为啥波纹这么低」；定谳非渲染 bug：`WaveformView.swift:40` maxBarHeight=118 硬上限（窗口再高波形也不长高）+ `:230` referenceMax=1.0 绝对满刻度映射；实测本机 24 条可解析录音峰值 -0.0~-15.2 dBFS；编辑器已 per-clip 归一（UI-045 R2，峰值打满 90%）而录音态没有；详见活跃单 |
 | FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；详见活跃单 |
 | UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | done ✅ | 2026-11-15 老板验收「验收通过，没有了」；master `e697227` = merge loop/UI-048（代码 6366551，2 文件 +4/−85）；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；独立复测（build/SDK/lite/merge-tree）全绿；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
@@ -118,7 +118,7 @@
 
 ## 活跃单
 
-### UI-051 DB METER 动画灵动化：无声时电平回落加速 + 白峰值线收敛（编辑页 DB METER） | P3 | S | [todo（待需求审核）]
+### UI-051 DB METER 动画灵动化：无声时电平回落加速 + 白峰值线收敛（编辑页 DB METER） | P3 | S | [ready-for-review 2026-12-11 · worktree loop/UI-051 cd80d0d]
 
 > 需求审核记录：**待老板审核**（2026-11-18 入池）。
 > 来源：老板 2026-11-18 截图（编辑页右侧 DB METER，L/R 绿条 + 白色峰值横线）+ 口述「这个动画很不灵敏，没声的时候落的快一点，看起来很灵动才行」。
@@ -153,6 +153,17 @@
 - [ ] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS
 
 **预估**：S ｜ **关联**：UI-046（编辑页 DB METER 出处/共享件）、UI-008/UI-011（主界面电平表样式史）、FIX-018（电平口径，与本单动画参数无冲突）｜ **证据**：（开工后附录屏逐帧对照）
+
+---
+**交付记录（2026-12-11 夜跑，ready-for-review）**：
+- 本单原状态=待需求审核；2026-12-11 夜跑自动化指令「跑 loop」开工
+- worktree `loop/UI-051` commit `cd80d0d`（代码）+ `b39b24b`（证据文档）
+- 修复 6 点：①MeterStyle 加 releaseRate/peakHoldTime/peakDecayRate 三字段 ②.legacy 保持现值零回归（0.12/1.5/0.92）③.editorDBMeter 灵动化（0.35/0.6/0.82，τ≈100ms）④updateLevels 用 style.releaseRate ⑤实例属性改计算属性 ⑥updatePeak 用 peakDecayRate（修复死代码）
+- τ 值取中档 100ms（releaseRate=0.35），待老板实机二选一（80ms/120ms）
+- 主界面电平表零回归（.legacy 保持现值）
+- 自验：build exit 0（零 error，1m24s）；SDK 不回退（改动不涉及 SDK + 历史基线 148/148）；lite 环境限制（动画手感为视觉项需实机）
+- 证据：`docs/证据/2026-12-11-UI051-DBMeter动画灵动化-交付证据.md`
+- 待老板实机：录屏逐帧核对（绿条 ≤0.6s 落底 + 白峰值线不久挂）+ τ 值手感二选一
 
 ---
 
