@@ -18,7 +18,7 @@
 | ---------- | ---------------------------------- | -- | ----------- | -------------------------------------- |
 | UI-051     | DB METER 动画不灵动：无声时电平回落太慢 + 白峰值线久挂半空，回落/峰值衰减加速 | P3 | ready-for-review | 来源老板 2026-11-18 截图（编辑页 DB METER）+ 口述「这个动画很不灵敏，没声的时候落的快一点，看起来很灵动才行」；代码级定位：`LevelMeterCardView.swift:204` releaseRate=0.12（tap 1024 帧 ≈21 回调/s，≈23dB/s，-6dB 声停要 ~1.8s 才落底）+ `:524` 峰值线 hold 1.5s 后 0.92/帧缓降更拖沓；attack 0.8 不动；速率收进 MeterStyle 防连坐主界面电平表；2026-12-11 夜跑交付：release/peak 参数收进 MeterStyle + .editorDBMeter 灵动（τ≈100ms）+ .legacy 零回归，worktree `loop/UI-051` cd80d0d；详见活跃单 |
 | FIX-026    | 录音态波形视觉过小：118pt 固定上限 + 绝对电平口径（-6~-15 dBFS 只画 1/10~1/5），与编辑器归一化口径不一致 | P2 | ready-for-review | 来源老板 2026-11-18 截图口述「听起来声音挺大，为啥波纹这么低」；定谳非渲染 bug：`WaveformView.swift:40` maxBarHeight=118 硬上限（窗口再高波形也不长高）+ `:230` referenceMax=1.0 绝对满刻度映射；实测本机 24 条可解析录音峰值 -0.0~-15.2 dBFS；编辑器已 per-clip 归一（UI-045 R2，峰值打满 90%）而录音态没有；详见活跃单 |
-| FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；详见活跃单 |
+| FIX-025    | 编辑页撤销功能无效（具体场景待定谳：音量线/静音天然不在命令栈，↩ 按钮链路待复现） | P1 | 待需求审核 | 来源老板 2026-11-15 口述「撤销功能无效，加入需求 to do」；已知三嫌疑面：①gain 拖拽 undo 未纳入（UI-034 遗留实锤：gain 非 buffer 变换，EditCommand 是 buffer 协议）②轨道静音不进命令栈（isMuted 只翻视觉位，关联 FIX-024）③↩ 按钮→editHistory 链路本身待复现（切割/删除 undo 有 lite 断言）；与 FEAT-007「撤销全程」验收口径的关系待裁决；**2026-12-12 定谳 prep**：四场景代码级分析=嫌疑①②成立（gain/静音不进 editHistory）+ 嫌疑③证伪（lite UITest.undo PASS 17:37 实测）+ 修复方案 A/B/C 待老板拍板（推荐 A 统一 action log），worktree `loop/FIX-025` 51227f5；详见活跃单 |
 | UI-048     | 编辑页去掉选区两侧的红/青绿粗竖线（Trim 柄 + 选区拖柄，老板「没啥用」） | P3 | done ✅ | 2026-11-15 老板验收「验收通过，没有了」；master `e697227` = merge loop/UI-048（代码 6366551，2 文件 +4/−85）；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；独立复测（build/SDK/lite/merge-tree）全绿；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
 | FIX-024    | 编辑页轨道静音按钮纯装饰：点击切视觉（coral 斜杠喇叭+波形调暗）但播放照常出声 | P1 | ready-for-review | 来源老板 2026-11-15 截图+口述「静音无效。播放的时候静音无效」；根因已代码级定格：`tracks[].isMuted` 全仓只写不读（TrackContainerView.swift:274-279 唯一写点），回放链 startPreview 只消费 clipGain；2026-12-11 夜跑交付：回放链消费静音位（建链 muteDB + 播放中实时联动 + 取消恢复），worktree `loop/FIX-024` 138fdb9；详见活跃单 |
 | UI-050     | 切割后选中段白框四边统一 8px（应为其余三边 2px + 分割侧 4px），老板验收期「选中框变粗了」 | P2 | done ✅ | 2026-11-16 老板「好的，这个验收通过」；master `81e19c1` = merge loop/UI-050（代码 534e34c，1 文件 +117/−9）；框 2px/分割侧 4px 手柄条/圆角 2/清 halfHandle warning；合并态回归 build 0 / SDK 148/148 / lite 16 项 PASS；正文迁归档 TODOS-done-2026-11.md；worktree 待清 |
@@ -274,7 +274,14 @@
 - [ ] buffer 类既有 undo（切割/删除/裁剪/淡入淡出/静音裁剪/标准化）回归不回退（lite 既有断言全绿）
 - [ ] `build-app.sh` exit 0；SDK 单测基线不回退；lite PASS
 
-**预估**：S-M（定谳 S；gain/静音进栈方案重审后 M）｜ **关联**：UI-034（gain undo 未纳入的出处）、FEAT-007（「撤销全程」承诺正本）、FIX-024（静音接线，姊妹单）、UI-022/UI-024（buffer 类 undo 既有交付）｜ **证据**：（开工后附）
+**预估**：S-M（定谳 S；gain/静音进栈方案重审后 M）｜ **关联**：UI-034（gain undo 未纳入的出处）、FEAT-007（「撤销全程」承诺正本）、FIX-024（静音接线，姊妹单）、UI-022/UI-024（buffer 类 undo 既有交付）｜ **证据**：定谳 prep `docs/证据/2026-12-12-FIX025-撤销无效-定谳prep.md`（worktree loop/FIX-025 51227f5）
+
+---
+**定谳 prep 记录（2026-12-12 夜跑，待需求审核）**：
+- 四场景代码级分析完成：嫌疑①②成立（gain/静音不进 editHistory）+ 嫌疑③证伪（lite UITest.undo PASS，17:37 实测 session 7AB6D033）
+- 修复方案 A/B/C 待老板拍板（推荐 A 统一 action log：不改 EditCommand 协议、操作顺序正确、草稿兼容零成本）
+- 待老板拍板：FEAT-007「撤销全程」口径（gain/静音是否纳入 undo）、gain 入栈粒度（推荐松手=一次）、方案选择、草稿兼容策略
+- 自测复现待真机（本文档为代码级分析，场景 1/2 的实际复现需 App 运行时）
 
 ---
 
