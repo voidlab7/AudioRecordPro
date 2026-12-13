@@ -81,7 +81,7 @@
 | FIX-015    | 麦克风混录 unit 路径首帧崩溃：环惰性初始化条件永假（micMaxRingSize 默认 192000≠0）致写空数组 EXC_BREAKPOINT | P0 | done ✅ | 2026-10-28 老板实测崩溃（Thread16 IO 线程，选择非默认麦克风+开「同时录入麦克风」）；修复 CoreAudioProcessTapRecorder.swift:114 条件改「容量≠环长重建」+sampleRate≤0 丢帧守卫；⚠️ 回归测试债：环逻辑 5 属性+共享锁内嵌私有闭包，抽 MicSampleRing 类型后才可单测，回池排期 |
 | FIX-014    | uitest 自验豁免 BUG-1 峰值拦截：深夜/系统静音下外放声源不可达，lite 连挂 4 次 | P1 | done ✅ | 2026-10-27 老板交付验收（merge 6e8c33f）：uitest 自验豁免 BUG-1 峰值拦截；同环境 4 连挂→lite 6/6 PASS；静音断链根治；正文见战报 docs/LoopBuddy/R7-2026-10-27-战报.md |
 | FIX-012    | 实时转写落盘竞态：finishAndCollect 完成晚于加密管线读 collectedTranscript，live 文稿经常丢 | P1 | done ✅ | 10-18 老板交付验收（merge 2509ffc）；双向握手（管线登记落点+finish 后到触发）；硬验证 79ms 竞态救回（via=handshake），证据 docs/证据/2026-10-17-FIX012-握手落盘硬验证.md |
-| FEAT-005   | 转写词级时间戳（逐词高亮前置）——引擎升级或自定义对齐 | P3 | todo（待需求审核）| UI-021 限制回池（TranscriptSegment 仅 start/end，Apple audioTimeRange 粒度不够逐词）；L 档，涉及转写引擎 |
+| FEAT-005   | 转写词级时间戳（逐词高亮前置）——引擎升级或自定义对齐 | P3 | todo（待需求审核）| UI-021 限制回池（TranscriptSegment 仅 start/end，Apple audioTimeRange 粒度不够逐词）；L 档，涉及转写引擎；**2026-12-13 调研 draft**：5 路线对比（Apple API 阻塞无词级选项/whisper.cpp 推荐首选/强制对齐轻量备选）+ 向后兼容设计（words 可选字段），worktree `loop/FEAT-005` 813ed1b |
 | UI-017     | 麦克风选择器下拉箭头不明显                         | P3 | done ✅ | 10-17 老板交付验收（merge 7cdec2f）；hover/展开留日常观察 |
 | LOOP-05    | XCUITest 11 个失败修复 ≡INFRA-001       | P1 | **blocked** | 10-20 诊断锁死系统层（Runner 沙盒初始化陷阱 + containermanagerd 僵死 3 实例，等重启验证）；80% 覆盖已由 INFRA-006 lite 通道补位，本单降级为深度回归补齐 |
 | FIX-008    | 录音态波形动画卡顿（连续平移+右端冒头 R2）      | P2 | done ✅ | 10-17 老板交付验收（merge 409993b）；真实速度重核归 FIX-009 |
@@ -657,6 +657,13 @@
 - [ ] 旧录音（无词级数据）打开正常，只走句级高亮，不崩溃（实拍）
 - [ ] 导出 md/txt 与 UI-021 版本逐字一致（无回归）
 - [ ] `build-app.sh` exit 0；SDK 单测通过
+
+---
+**调研 draft 记录（2026-12-13 夜跑，待需求审核）**：
+- `docs/设计稿/转写词级时间戳-调研.md` 已产出（worktree loop/FEAT-005 813ed1b）
+- 5 路线对比：Apple API 阻塞（`ResultAttributeOption` 无词级选项，SDK 头文件核实）→ whisper.cpp 推荐首选（`--word_timestamps` 原生支持）→ 强制对齐轻量备选 → sherpa-onnx/Parakeet TDT 观察
+- 向后兼容设计：`TranscriptSegment` 加可选 `words: [WordTimestamp]?`，旧录音 nil → 句级高亮不变
+- 待真机：现状偏差实测（跑中文录音量句级 start/end 偏差）+ whisper.cpp M 系列性能实测
 
 ---
 
