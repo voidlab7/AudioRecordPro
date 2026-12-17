@@ -128,3 +128,29 @@
 - **池已无自动化可做的单**（连续 4 班次确认）
 - worktree 已清理完毕（15→6），剩余 5 张均为活跃单（FIX-024/FIX-025/FIX-026/UI-051/FEAT-005）
 - 除非老板 merge/审核/新增单，下次班次可直接收工
+
+## 2026-12-17 23:00 班次
+
+**触发**：cron daily 23:00
+**执行者**：Tab（loop-engine 协议）
+**耗时**：约 8 分钟
+**收工报告**：`docs/夜跑收工-2026-12-17.md`
+
+### 高层摘要
+池状态与 12-11~12-15 五次班次完全相同（3 rfr + 6 待需求审核 + 1 blocked），老板自 12-13 起未 merge/审核/新增任何单（最后 TODOS.md 提交是 12-13 `8c24b70` FEAT-005 入池）。12-16 cron 班次无收工报告（被跳过或中断）。本班次直接收工，未建 worktree，未改代码，未重复 build。
+
+### 源码核查（替代 build）
+`git diff --stat 0086056..47aaed4 -- '*.swift' '*.m' '*.h' '*.json' '*.plist'` → 空输出。12-14 班次 build 验证（master `0086056`，exit 0，零 error，1m23s）对当前 `47aaed4`（12-17 12:26 早场 sync）仍有效——`0086056..47aaed4` 共 12 个 commit 全是 docs/sync/health/memory，零源码改动。
+
+### 环境状态（未变）
+- master HEAD `47aaed4`（→ `abc4cf6` 本班次报告 commit）
+- LoocapDev 签名 errSecInternalComponent → adhoc 退化（沙箱限制）
+- App 启动即退出（GUI 创建失败）
+- lite 通道无法跑；最近 lite 活动仍是 12-12 17:37 15/15 PASS
+
+### 下次班次注意
+- **池已无自动化可做的单**（连续 6 班次确认）
+- 6 张待需求审核全需老板拍板或真机/断网取证，3 张 rfr 待真机验收
+- 除非老板 merge/审核/新增单，下次班次可直接收工，不重复 build（master 已稳定 6+ 班次）
+- 若老板批准 FIX-025 方案 A：在 EditorViewController 实现 unified action log（`UndoableAction` enum interleave editHistory）
+- 若老板批准 FEAT-005：实现 whisper.cpp 集成（可选引擎，`words: [WordTimestamp]?` 加到 TranscriptSegment）
