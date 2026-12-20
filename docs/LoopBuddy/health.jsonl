@@ -96,3 +96,4 @@
 {"ts": "2026-12-17T12:06:08+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
 {"ts": "2026-12-18T10:31:57+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
 {"ts": "2026-12-19T08:33:00+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
+{"ts": "2026-12-20T12:20:19+08:00", "verdict": "fail", "fails": ["heartbeat", "integrity"], "warns": ["selfproof", "flow", "queue"]}
