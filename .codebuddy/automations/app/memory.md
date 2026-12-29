@@ -310,3 +310,29 @@
 - 除非老板 merge/审核/新增单，下次班次可直接收工，不重复 build（master 已稳定 12+ 班次）
 - 若老板批准 FIX-025 方案 A：在 EditorViewController 实现 unified action log（`UndoableAction` enum interleave editHistory）
 - 若老板批准 FEAT-005：实现 whisper.cpp 集成（可选引擎，`words: [WordTimestamp]?` 加到 TranscriptSegment）
+
+## 2026-12-28 23:00 班次（延迟触发于 12-29 早场后补跑；12-26/12-27 两班次亦无报告）
+
+**触发**：cron daily 23:00
+**执行者**：Tab（loop-engine 协议）
+**耗时**：约 7 分钟
+**收工报告**：`docs/夜跑收工-2026-12-28.md`
+
+### 高层摘要
+池状态与 12-11~12-25 十二次班次完全相同（3 rfr + 6 待需求审核 + 1 blocked），老板自 12-13 起未 merge/审核/新增任何单（最后 TODOS.md 提交仍是 12-13 `8c24b70` FEAT-005 入池）。本班次直接收工，未建 worktree，未改代码，未重复 build。12-26/12-27 两夜班无报告（cron 被跳过或中断），12-28 夜班延迟至 12-29 早场后补跑。
+
+### 源码核查（替代 build）
+`git diff --stat 0086056..ad47986 -- '*.swift' '*.m' '*.h' '*.json' '*.plist'` → 空输出。12-14 班次 build 验证（master `0086056`，exit 0，零 error）对当前 `ad47986`（12-29 10:35 早场 health）仍有效——`0086056..ad47986` 共 29 个 commit 全是 docs/sync/health/memory，零源码改动。
+
+### 环境状态（未变）
+- master HEAD `ad47986`
+- LoocapDev 签名 errSecInternalComponent → adhoc 退化（沙箱限制）
+- App 启动即退出（GUI 创建失败）
+- lite 通道无法跑；最近 lite 活动仍是 12-12 17:37 15/15 PASS
+
+### 下次班次注意
+- **池已无自动化可做的单**（连续 13+ 班次确认）
+- 6 张待需求审核全需老板拍板或真机/断网取证，3 张 rfr 待真机验收
+- 除非老板 merge/审核/新增单，下次班次可直接收工，不重复 build（master 已稳定 13+ 班次）
+- 若老板批准 FIX-025 方案 A：在 EditorViewController 实现 unified action log（`UndoableAction` enum interleave editHistory）
+- 若老板批准 FEAT-005：实现 whisper.cpp 集成（可选引擎，`words: [WordTimestamp]?` 加到 TranscriptSegment）
